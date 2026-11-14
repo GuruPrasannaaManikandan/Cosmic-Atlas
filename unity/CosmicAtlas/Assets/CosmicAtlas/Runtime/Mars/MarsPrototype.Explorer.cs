@@ -7,7 +7,7 @@ using UnityEngine;
 namespace CosmicAtlas.Rendering.Mars
 {
     /// <summary>Who drives the camera. Flythrough = the Stage 2 benchmark path (standalone prototype page).</summary>
-    public enum ExplorerMode { Flythrough, Arrival, Explore, Inspect, Replay, Paused }
+    public enum ExplorerMode { Flythrough, Arrival, Explore, Inspect, Replay, Paused, Departure }
 
     /// <summary>
     /// Stage 3: the Victoria scene as an explorable part of Cosmic Atlas (embedded in the React app).
@@ -129,7 +129,7 @@ namespace CosmicAtlas.Rendering.Mars
 
             _player = BuildExpeditionRoverDetailed();
             _player.SetActive(false);
-            SetupCarrier(_startPos, opp, p => (p - opp).magnitude >= OppRadius + 16f);
+            SetupCarrier(_startPos, opp, p => (p - opp).magnitude >= OppRadius + 24f);
             _startPos = _pos; _startHeading = _heading;
             Contact(_pos, _heading, out _bodyY, out _pitch, out _roll);
 
@@ -274,6 +274,16 @@ namespace CosmicAtlas.Rendering.Mars
             // suspension: the body follows the wheel plane through a damped spring; each wheel keeps ground contact
             float k = 1 - Mathf.Exp(-dt * 9f);
             _bodyY += (bodyY - _bodyY) * k; _pitch += (pitch - _pitch) * k; _roll += (roll - _roll) * k;
+            WheelSuspension();
+        }
+
+        /// <summary>
+        /// Each wheel's travel from the body plane to the rendered ground under it (rocker-bogie range +-0.30 m), so every
+        /// wheel touches the surface on uneven ground. THEIA's root is ON the wheel-contact plane (the wheels sit WheelR
+        /// above it), so no height offset is involved.
+        /// </summary>
+        void WheelSuspension()
+        {
             float c = Mathf.Cos(_heading), s = Mathf.Sin(_heading);
             for (int i = 0; i < 6; i++)
             {
@@ -281,7 +291,7 @@ namespace CosmicAtlas.Rendering.Mars
                 float plane = _bodyY + Mathf.Tan(_pitch) * w.y + Mathf.Tan(_roll) * -w.x;
                 float x = _pos.x + w.x * c + w.y * s, z = _pos.y - w.x * s + w.y * c;
                 float h = _terrain.Sample(x, z);
-                _susp[i] = float.IsNaN(h) ? 0 : Mathf.Clamp(h - plane, -0.22f, 0.22f);
+                _susp[i] = float.IsNaN(h) ? 0 : Mathf.Clamp(h - plane, -0.3f, 0.3f);
             }
         }
 
@@ -327,7 +337,7 @@ namespace CosmicAtlas.Rendering.Mars
                     _camDist = Mathf.Clamp(_camDist * (1 + _in[7] * 0.1f), 3f, 40f);
                     break;
             }
-            if (_player.activeSelf) PlacePlayer();
+            if (_player.activeSelf && _mode != ExplorerMode.Arrival && _mode != ExplorerMode.Departure) PlacePlayer();
             UpdateTrail(dt);
             _poseTimer += dt;
             if (_poseTimer >= 0.1f) { _poseTimer = 0; Report("pose", PoseJson()); }
@@ -349,13 +359,62 @@ namespace CosmicAtlas.Rendering.Mars
 
         float DistToOpp() => (new Vector2(_rover.transform.localPosition.x, _rover.transform.localPosition.z) - _pos).magnitude;
 
+        /// <summary>
+        /// Terrain-aware orbit camera around <paramref name="pivot"/>. The requested pose is kept when the subject is in
+        /// view; when the rendered terrain (a crater wall, a dune, the rim) stands between the camera and the subject, the
+        /// camera first rises (pitch, in steps) and, if that is not enough, moves in to just short of the obstruction. The
+        /// correction eases in and out (no jumps). Previously only the camera's own position was kept above the ground,
+        /// so a ridge between camera and THEIA hid it ("THEIA under the terrain").
+        /// </summary>
         Vector3 Orbit(Vector3 pivot, float yaw, float pitch, float dist)
         {
-            var fwd = new Vector3(Mathf.Sin(yaw) * Mathf.Cos(pitch), -Mathf.Sin(pitch), Mathf.Cos(yaw) * Mathf.Cos(pitch));
-            var p = pivot - fwd * dist;
+            float needLift = 0, needDist = dist;
+            bool found = false;
+            for (int k = 0; k <= 10 && !found; k++)
+            {
+                float lift = k * 0.07f;
+                if (pitch + lift > 1.35f) break;
+                if (SightClear(pivot, OrbitRaw(pivot, yaw, pitch + lift, dist), out _)) { needLift = lift; found = true; }
+            }
+            if (!found)
+            {
+                // still blocked: keep a moderate lift and come in to just before the first obstruction
+                needLift = Mathf.Min(0.35f, 1.35f - pitch);
+                SightClear(pivot, OrbitRaw(pivot, yaw, pitch + needLift, dist), out float block);
+                needDist = Mathf.Clamp(block * 0.85f, 2.5f, dist);
+            }
+            float k2 = 1 - Mathf.Exp(-Mathf.Min(Time.deltaTime, 0.1f) * 3f);
+            _occLift += (needLift - _occLift) * k2;
+            _occDist += (needDist / Mathf.Max(0.01f, dist) - _occDist) * k2;
+            var p = OrbitRaw(pivot, yaw, pitch + _occLift, dist * Mathf.Clamp(_occDist, 0.1f, 1f));
             float g = _terrain.Sample(p.x, p.z);
             if (!float.IsNaN(g) && p.y < g + 0.7f) p.y = g + 0.7f; // never below the ground
             return p;
+        }
+        float _occLift, _occDist = 1f;
+
+        static Vector3 OrbitRaw(Vector3 pivot, float yaw, float pitch, float dist)
+        {
+            var fwd = new Vector3(Mathf.Sin(yaw) * Mathf.Cos(pitch), -Mathf.Sin(pitch), Mathf.Cos(yaw) * Mathf.Cos(pitch));
+            return pivot - fwd * dist;
+        }
+
+        /// <summary>is the line from the subject to the camera above the rendered terrain (0.35 m clearance)?</summary>
+        bool SightClear(Vector3 subject, Vector3 camPos, out float firstBlock)
+        {
+            var d = camPos - subject;
+            float len = d.magnitude;
+            firstBlock = len;
+            int n = Mathf.Clamp(Mathf.CeilToInt(len / 0.75f), 4, 120);
+            for (int i = 1; i <= n; i++)
+            {
+                float u = i / (float)n;
+                if (u * len < 1.2f) continue; // the subject's own footprint
+                var q = subject + d * u;
+                float g = _terrain.Sample(q.x, q.z);
+                if (!float.IsNaN(g) && g + 0.35f > q.y) { firstBlock = u * len; return false; }
+            }
+            return true;
         }
 
         void ExplorerLateUpdate()
@@ -363,11 +422,17 @@ namespace CosmicAtlas.Rendering.Mars
             float dt = Mathf.Min(Time.deltaTime, 0.1f);
             Vector3 pos, look;
             var pivot = new Vector3(_pos.x, _bodyY + 1.3f, _pos.y);
+            // the ground under THEIA and the carrier is always the full-detail mesh Sample() describes (no LOD swap
+            // under the wheels or the footpads, even from the 80 m establishing view)
+            if (_terrain != null) _terrain.KeepDetailNear(new Vector3(_pos.x, 0, _pos.y), 40f);
             switch (_mode)
             {
                 case ExplorerMode.Arrival:
                     // E3: the conceptual carrier lands, opens its ramp and THEIA drives out (MarsPrototype.Carrier.cs)
                     CarrierArrivalLate(dt);
+                    return;
+                case ExplorerMode.Departure:
+                    CarrierDepartureLate(dt); // E4: THEIA drives back, boards, the door closes, the carrier lifts off
                     return;
                 case ExplorerMode.Inspect:
                 {
@@ -574,6 +639,46 @@ namespace CosmicAtlas.Rendering.Mars
                    $"\"mode\":{MiniJson.Q(_mode.ToString())},\"embedded\":{(_embedded ? "true" : "false")}";
         }
 
+        /// <summary>
+        /// Measured, for the checks: each wheel's gap to the rendered surface below it (+ floating, - sunk; the wheel's
+        /// lowest point is its centre minus WheelR along the world vertical), the camera's clearance above the ground, a
+        /// clear line of sight to THEIA, and THEIA's height on screen.
+        /// </summary>
+        string GroundTruthJson()
+        {
+            if (!_player || !_player.activeInHierarchy || _wheels == null) return "";
+            float gMin = float.MaxValue, gMax = float.MinValue;
+            for (int i = 0; i < 6; i++)
+            {
+                var wp = _wheels[i].position + _origin; // world -> site frame (the world is shifted by -origin)
+                float g = _terrain.Sample(wp.x, wp.z);
+                if (float.IsNaN(g)) continue;
+                float gap = (wp.y - WheelR) - g;
+                gMin = Mathf.Min(gMin, gap); gMax = Mathf.Max(gMax, gap);
+            }
+            var cp = _camPos;
+            float cg = _terrain.Sample(cp.x, cp.z);
+            var subj = new Vector3(_pos.x, _bodyY + 0.8f, _pos.y);
+            bool sight = SightClear(subj, cp, out _);
+            float frac = 0;
+            var rs = _player.GetComponentsInChildren<Renderer>();
+            if (rs.Length > 0)
+            {
+                var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+                float y0 = 1, y1 = 0; bool vis = false;
+                for (int k = 0; k < 8; k++)
+                {
+                    var c = new Vector3((k & 1) == 0 ? b.min.x : b.max.x, (k & 2) == 0 ? b.min.y : b.max.y, (k & 4) == 0 ? b.min.z : b.max.z);
+                    var v = cam.WorldToViewportPoint(c);
+                    if (v.z > 0) { vis = true; y0 = Mathf.Min(y0, v.y); y1 = Mathf.Max(y1, v.y); }
+                }
+                frac = vis ? Mathf.Clamp01(y1) - Mathf.Clamp01(y0) : 0;
+            }
+            return ",\"wheelGapMin\":" + (gMin == float.MaxValue ? "null" : MiniJson.N(gMin)) + ",\"wheelGapMax\":" + (gMax == float.MinValue ? "null" : MiniJson.N(gMax))
+                + ",\"camGround\":" + (float.IsNaN(cg) ? "null" : MiniJson.N(cp.y - cg)) + ",\"camSight\":" + (sight ? "true" : "false")
+                + ",\"theiaScreen\":" + MiniJson.N(frac) + ",\"renderStride\":" + _terrain.RenderStride;
+        }
+
         string PoseJson()
         {
             var r = _rover.transform.localPosition;
@@ -584,13 +689,14 @@ namespace CosmicAtlas.Rendering.Mars
               .Append(",\"heading\":").Append(MiniJson.N(_heading)).Append(",\"speed\":").Append(MiniJson.N(_speed))
               .Append(",\"pitchDeg\":").Append(MiniJson.N(_pitch * Mathf.Rad2Deg)).Append(",\"rollDeg\":").Append(MiniJson.N(_roll * Mathf.Rad2Deg))
               .Append(",\"blocked\":").Append(_blocked ? "true" : "false")
+              .Append(GroundTruthJson())
               .Append(",\"camYaw\":").Append(MiniJson.N(_camYaw)).Append(",\"camYawOffset\":").Append(MiniJson.N(_camYawOffset))
               .Append(",\"camPitch\":").Append(MiniJson.N(_camPitch)).Append(",\"camDist\":").Append(MiniJson.N(_camDist))
               .Append(",\"oppX\":").Append(MiniJson.N(r.x)).Append(",\"oppZ\":").Append(MiniJson.N(r.z))
               .Append(",\"oppDist\":").Append(MiniJson.N(DistToOpp()))
               .Append(",\"near\":").Append(_mode == ExplorerMode.Explore && DistToOpp() < InteractM + PlayerRadius ? "\"opportunity-rover\"" : "null")
               .Append(",\"arrivalT\":").Append(MiniJson.N(_mode == ExplorerMode.Arrival ? _arrivalT / ArrivalDur : 1))
-              .Append(",\"arrivalPhase\":").Append(MiniJson.Q(_mode == ExplorerMode.Arrival ? _arrivalPhase : ""))
+              .Append(",\"arrivalPhase\":").Append(MiniJson.Q(_mode == ExplorerMode.Arrival ? _arrivalPhase : "")).Append(DepartPoseJson())
               .Append(",\"sol\":").Append(_sol).Append(",\"replaySol\":").Append(MiniJson.N(_replaySol))
               .Append(",\"utc\":").Append(MiniJson.Q(_utc.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture)))
               .Append(",\"sunElevation\":").Append(MiniJson.N(_sunEl)).Append(",\"sunAzimuth\":").Append(MiniJson.N(_sunAz))
@@ -640,7 +746,7 @@ namespace CosmicAtlas.Rendering.Mars
 
         string _pendingEmbed;
 
-        public void SkipArrival() { if (_mode == ExplorerMode.Arrival) FinishArrival(); }
+        public void SkipArrival() { if (_mode == ExplorerMode.Arrival) FinishArrival(); else if (_mode == ExplorerMode.Departure) FinishDeparture(); }
 
         /// <summary>'explore' | 'paused' (dialogs, maps, pause menu): paused freezes the rover where it is.</summary>
         public void SetExplorerMode(string m)

@@ -1,9 +1,10 @@
 import { describe, expect, it, beforeEach } from 'vitest'
-import { marsOutbound, marsReturn, moonOutbound, moonReturn, MOON_HANDOFF_ALT } from './expeditionFlight'
+import { marsOutbound, marsReturn, moonOutbound, moonReturn, MOON_HANDOFF_ALT, MARS_RETURN_HANDOFF_ALT } from './expeditionFlight'
 import { metAt, playLength, validateScript } from './timeline'
 import { R_MOON, llUnit, v3 } from './geo'
 import { SOURCES } from '../missions/sources'
-import { targetFor, expedition, useExpedition } from '../expedition/expedition'
+import { targetFor, expedition, useExpedition, marsSceneMs } from '../expedition/expedition'
+import { marsTime, ltstHours, sunPosition } from '../realism/marsTime'
 import { useRelive, relive } from './player'
 import { SITE_BY_ID, UNITY_SITE_BY_ID } from '../surface/sites'
 import { useStore } from '../store/store'
@@ -63,14 +64,39 @@ describe('Explore expeditions (M3): conceptual flights on the Relive engine', ()
     const s = SCRIPTS[2]
     const end = s.segments[s.segments.length - 1].t1
     const f = s.frame!(end)
-    expect(f.env).toBe('mars-local')
+    expect(f.env).toBe('mars') // one planet-centred frame over the measured terrain, all the way down
     const lander = f.objects.find((o) => o.model === 'exp-mlander')!
     expect(lander).toBeDefined()
-    expect(lander.pos[1]).toBeGreaterThan(200) // in powered descent ~300 m above the site
-    expect(lander.pos[1]).toBeLessThan(400)
+    expect(f.alt).toBeGreaterThan(200) // in powered descent ~300 m above the site
+    expect(f.alt).toBeLessThan(400)
+    // the lander really is that high above the site on the planet (position and altitude agree)
+    expect(Math.hypot(...lander.pos) - 3396.2e3).toBeGreaterThan(200)
     expect(lander.thrust).toBe(1)
     expect(s.events.map((e) => e.id)).toEqual(expect.arrayContaining(['entry', 'chute', 'powered', 'handoff']))
     expect(s.events.map((e) => e.id)).not.toContain('touchdown')
+  })
+
+  it('the Mars return picks up the carrier climbing above the site (THEIA aboard) and ends in orbit', () => {
+    const s = SCRIPTS[3]
+    const f0 = s.frame!(0)
+    expect(f0.env).toBe('mars') // the same planet-centred frame from the ground to orbit (no switch at 9 km)
+    const craft = f0.objects.find((o) => o.model === 'exp-mlander')!
+    expect(f0.alt).toBeCloseTo(MARS_RETURN_HANDOFF_ALT, 0)
+    expect(Math.hypot(...craft.pos) - 3396.2e3).toBeCloseTo(MARS_RETURN_HANDOFF_ALT, 0)
+    // continuous: every frame of the climb is in the same frame and the altitude never jumps
+    let prev = 0
+    for (let t = 0; t <= s.segments[s.segments.length - 1].t1; t += 5) {
+      const f = s.frame!(t)
+      expect(f.env).toBe('mars')
+      expect(f.alt).toBeGreaterThanOrEqual(prev - 1e-6)
+      expect(Math.abs(f.alt - prev)).toBeLessThan(5000 * 5)
+      prev = f.alt
+    }
+    expect(craft.thrust).toBe(1)
+    expect(f0.objects.find((o) => o.model === 'exp-rover')).toBeUndefined() // THEIA is in the bay, not left behind
+    const fe = s.frame!(s.segments[s.segments.length - 1].t1)
+    expect(fe.env).toBe('mars')
+    expect(fe.alt).toBeGreaterThan(300e3)
   })
 
   it('the Moon return climbs from the surface hand-off and ends back near Earth', () => {
@@ -81,6 +107,19 @@ describe('Explore expeditions (M3): conceptual flights on the Relive engine', ()
     const fe = s.frame!(s.segments[s.segments.length - 1].t1)
     expect(fe.env).toBe('cislunar')
     expect(v3.len(fe.focus)).toBeLessThan(1e7) // within Earth orbit distance
+  })
+})
+
+describe('Mars scene time', () => {
+  it('the flights to and from every Mars site use the Unity scene moment: 14:00 local solar time, Sun well up', () => {
+    for (const id of Object.keys(UNITY_SITE_BY_ID).filter((k) => UNITY_SITE_BY_ID[k].bodyId === 'mars')) {
+      const s = UNITY_SITE_BY_ID[id]
+      const t = marsTime(marsSceneMs(id))
+      expect(Math.abs(ltstHours(t, s.origin.lonEastDeg) - 14)).toBeLessThan(0.05)
+      expect(sunPosition(t, s.origin.latDeg, s.origin.lonEastDeg).elevation).toBeGreaterThan(20)
+    }
+    // Victoria: the documented 16:48 UTC afternoon (within the 2-minute search step)
+    expect(Math.abs(marsSceneMs('victoria-crater') - Date.parse(UNITY_SITE_BY_ID['victoria-crater'].scene.date + 'T16:48:00Z'))).toBeLessThan(10 * 60e3)
   })
 })
 

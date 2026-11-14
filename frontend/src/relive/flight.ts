@@ -6,13 +6,15 @@
  * the bounces), the geometry is illustrative and the script's `illustrative` list says so.
  */
 import { APOLLO_11, get } from './scripts/apollo11'
-import { MER_ENTRY, MER_LANDING, OPPORTUNITY } from './scripts/opportunity'
+import { MER_ENTRY, MER_LANDING, MER_OVERVIEW_T0, OPPORTUNITY } from './scripts/opportunity'
 import type { Met } from './types'
 import {
   D2R, MU_EARTH, MU_MOON, R_EARTH, R_MARS, R_MOON, type V3, clamp01, enu, gmst, helioEcliptic, kepler, llUnit,
   monotone, moonEci, ramp, rotAxis, rotY, smooth, sunEci, v3,
 } from './geo'
 import { marsTime, sunPosition } from '../realism/marsTime'
+import { groundUp, OPP_LANDING_EN } from './marsSurfaceData'
+import { oppRoverPose, oppWaypoints, roverContact } from './oppSurface'
 
 export type FlightEnv = 'earth' | 'cislunar' | 'moon' | 'interplanetary' | 'mars' | 'mars-local'
 
@@ -57,7 +59,9 @@ export interface Frame {
   /** extra bodies / markers (cislunar, interplanetary) in the env frame */
   bodies: { id: 'earth' | 'moon' | 'mars' | 'sun'; pos: V3; radius: number; rotY?: number }[]
   /** a ground point used by 'ground' shots and local surface patches */
-  site?: { pos: V3; up: V3; e: V3; n: V3; kind: 'pad' | 'moon' | 'ocean' | 'mars' }
+  site?: { pos: V3; up: V3; e: V3; n: V3; kind: 'pad' | 'moon' | 'ocean' | 'mars'; /** Mars: the measured terrain package under this site (relive/marsSurfaceData.ts) */ pkg?: string }
+  /** Mars: airborne dust 0..1 (a dust storm dims the light and thickens the haze) */
+  dust?: number
   /** atmosphere-entry plasma 0..1 */
   plasma?: number
   /** path polyline (env frame) for cislunar / interplanetary views */
@@ -172,6 +176,17 @@ function apolloEciCircAt(t: Met): V3 {
   const a = PARK_W * (t - t0)
   return v3.add(v3.mul(u, Math.cos(a)), v3.mul(dir, Math.sin(a)))
 }
+/**
+ * A trajectory leg drawn as a line: sampled once and kept (the legs are fixed), rather than re-sampled on every frame
+ * (Milestone 5: 160–200 trajectory evaluations per frame for a line that never changes).
+ */
+const LEGS = new Map<string, V3[]>()
+function legPath(key: string, f: (t: number) => V3, a: number, b: number, n: number): V3[] {
+  let p = LEGS.get(key)
+  if (!p) { p = []; for (let i = 0; i <= n; i++) p.push(f(a + ((b - a) * i) / n)); LEGS.set(key, p) }
+  return p
+}
+
 export function tliState(t: Met): V3 {
   return kepler(tliStart.r0, tliStart.v0, t - T.tli, MU_EARTH).r
 }
@@ -393,9 +408,8 @@ function apolloFrame(t: Met): Frame {
     const out = t < T.loiIgn
     const p = out ? cislunarOut(t) : cislunarHome(t)
     const vel = velOf(out ? cislunarOut : cislunarHome, t, 60)
-    const path: V3[] = []
     const [a, b] = out ? [T.evasive, T.loiIgn] : [T.teiCut, T.cmsm]
-    for (let i = 0; i <= 160; i++) path.push((out ? cislunarOut : cislunarHome)(a + ((b - a) * i) / 160))
+    const path = legPath(out ? 'a11:out' : 'a11:home', out ? cislunarOut : cislunarHome, a, b, 160)
     const fwd = v3.norm(vel)
     const side = v3.norm(v3.cross(fwd, [0, 1, 0]))
     const objs: Obj[] = out
@@ -479,8 +493,20 @@ function apolloFrame(t: Met): Frame {
     const alt = v3.len(focus) - R_MOON
     return { env: 'moon', focus, axis, vel, up: v3.norm(focus), alt, sun, objects: objs, bodies: [{ id: 'moon', pos: [0, 0, 0], radius: R_MOON }], site }
   }
+  // ─────────────── epilogue: quarantine and the samples (told from the record over an Earth overview)
+  if (t >= E('mqf') + 300) return epilogueFrame(t)
   // ─────────────── return to Earth (Earth-fixed): SM jettison, entry, parachutes, splashdown
   return returnFrame(t)
+}
+
+/** Earth from space, the subject marker at the Pacific recovery point (SP-4029 splashdown position); no hardware drawn */
+function epilogueFrame(t: Met): Frame {
+  const pos = v3.mul(SPLASH, R_EARTH)
+  return {
+    // seen from space (alt), lit from over the recovery point: ILLUSTRATIVE lighting (the overview is not a moment of day)
+    env: 'earth', focus: pos, axis: SPLASH, vel: [0, 0, 0], up: SPLASH, alt: 2e7, sun: v3.norm(v3.add(SPLASH, v3.mul(enu(SPLASH).e, 0.5))), objects: [],
+    bodies: [{ id: 'earth', pos: [0, 0, 0], radius: R_EARTH }],
+  }
 }
 
 const SPLASH = llUnit(13.3, -169.15)
@@ -653,6 +679,14 @@ export const merTransferAngleDeg = () => {
 
 // Mars approach and entry (Mars-fixed; entry interface 3522.2 km from the centre at 5.4 km/s, PDS)
 const SITE_M = llUnit(-1.9483, 354.47417)
+/** the Victoria crater package origin (HiRISE rim-crest fit): the measured terrain under all of Opportunity's Mars scenes */
+const VIC_M = llUnit(-2.0513630760095034, 354.5042359725547)
+const vicSite = () => { const { e, n } = enu(VIC_M); return { pos: v3.mul(VIC_M, R_MARS), up: VIC_M, e, n, kind: 'mars' as const, pkg: 'victoria' } }
+/** the landing patch's offset in the Victoria package's local frame (x east, y up, z south) */
+// the landing point on the drawn ground (the Eagle patch now follows the measured surface there: no fixed +0.15 m lift;
+// the lander keeps its height above the patch's crater floor)
+const landingOffset = (): V3 => { const h = groundUp('victoria', OPP_LANDING_EN[0], OPP_LANDING_EN[1]); return [OPP_LANDING_EN[0], Number.isFinite(h) ? h : 0, -OPP_LANDING_EN[1]] }
+const SOL_DUST = 45 * 86400
 const ENTRY_AZ = 95 // illustrative
 const ENTRY_RANGE = 780e3 // illustrative
 const GAMMA = -11.5 * D2R // illustrative flight-path angle at the interface
@@ -662,7 +696,8 @@ const entryVel = (() => {
   const toSite = v3.norm(v3.sub(SITE_M, v3.mul(entryGround, v3.dot(SITE_M, entryGround))))
   return v3.mul(v3.norm(v3.add(v3.mul(toSite, Math.cos(GAMMA)), v3.mul(entryGround, Math.sin(GAMMA)))), 5400)
 })()
-const mAlt = monotone([M.entry, M.entry + 60, M.entry + 120, M.entry + 180, M.chute], [3522.2e3 - R_MARS, 68e3, 31e3, 16e3, 10e3])
+// heights: entry interface (PDS) and the reconstructed parachute deploy, 7.52 km (Desai & Knocke 2004); between, illustrative
+const mAlt = monotone([M.entry, M.entry + 60, M.entry + 120, M.entry + 180, M.chute], [3522.2e3 - R_MARS, 68e3, 31e3, 16e3, 7520])
 const mFrac = monotone([M.entry, M.entry + 80, M.entry + 160, M.chute], [0, 0.62, 0.93, 1])
 function marsPos(t: Met): V3 {
   if (t <= M.entry) return v3.add(entryPoint, v3.mul(entryVel, t - M.entry))
@@ -673,7 +708,8 @@ function marsPos(t: Met): V3 {
 // Mars local frame at Eagle crater: x east, y up, z south (three: −z is north)
 const EAGLE_R = 10 // ~20 m across (PDS)
 const DROP: V3 = [-150, 0, 70] // illustrative first-impact point relative to Eagle
-const lAlt = monotone([M.chute, M.heat, M.rad - 0.5, M.rad + 2.5, M.cut, M.impact], [10000, 8300, 140, 12, 8.5, 0])
+// reconstructed: parachute 7.52 km, RAD firing 127.1 m (Desai & Knocke 2004); RAD stops the descent ~12 m up (same paper); bridle cut 8.5 m (PDS)
+const lAlt = monotone([M.chute, M.rad, M.rad + 2.5, M.cut, M.impact], [7520, 127.1, 12, 8.5, 0])
 const drift = (t: Met): V3 => v3.add(DROP, [-(M.impact - t) * 0.6, 0, -(M.impact - t) * 0.25]) // illustrative wind drift
 function bounceState(t: Met): { p: V3; spin: number } {
   // 26 bounces (PDS) with decaying heights, then a roll into Eagle crater (illustrative dynamics)
@@ -725,8 +761,7 @@ function merFrame(t: Met): Frame {
     const p = helioPath(t)
     const vel = velOf(helioPath, t, 3600)
     const fwd = v3.norm(v3.mul(p, -1)) // solar arrays toward the Sun (illustrative attitude)
-    const path: V3[] = []
-    for (let i = 0; i <= 200; i++) path.push(helioPath(M.sep + ((MER_LANDING - M.sep) * i) / 200))
+    const path = legPath('mer:cruise', helioPath, M.sep, MER_LANDING, 200)
     return {
       env: 'interplanetary', focus: p, axis: fwd, vel, up: [0, 1, 0], alt: 1e12, sun: v3.norm(v3.mul(p, -1)),
       objects: [{ key: 'sc', model: 'mer-cruise', pos: p, fwd, side: v3.norm(v3.cross(fwd, [0, 1, 0])), p: { spin: 2 } }], path,
@@ -734,7 +769,15 @@ function merFrame(t: Met): Frame {
     }
   }
   const mt = marsTime(oms(t))
-  const sp = sunPosition(mt, -1.9483, 354.47417).enu // local ENU at the site
+  // from egress on, the dated sols are lit at an ILLUSTRATIVE 14:00 local true solar time (the date's own solar
+  // declination; hour angle +30 deg), as in the Unity scenes: the milestones' UTC times are date-level and fell at dusk or at
+  // night at Meridiani, which left the rover in the dark. Entry, descent and landing keep the real Sun for their times.
+  const lonWestSite = (360 - 354.47417) % 360
+  const spReal = sunPosition(mt, -1.9483, 354.47417).enu // local ENU at the site
+  const spPm = sunPosition({ ...mt, subsolarLonWest: (((lonWestSite - 30) % 360) + 360) % 360 }, -1.9483, 354.47417).enu
+  const sp = t >= M.egress - 120 ? spPm : spReal
+  // ─────────────── the surface years, 2004–2019: the rover on measured terrain at each dated milestone (oppSurface.ts)
+  if (t >= MER_OVERVIEW_T0) return merSurfaceFrame(t, v3.norm([sp[0], sp[2], -sp[1]]))
   // ─────────────── Mars approach and entry (Mars-fixed)
   if (t < M.chute) {
     const pos = marsPos(t)
@@ -756,7 +799,7 @@ function merFrame(t: Met): Frame {
     return {
       env: 'mars', focus: pos, axis: heatFwd, vel, up, alt: v3.len(pos) - R_MARS, sun, objects: objs, plasma,
       bodies: [{ id: 'mars', pos: [0, 0, 0], radius: R_MARS }],
-      site: { pos: v3.mul(SITE_M, R_MARS), up: SITE_M, e, n, kind: 'mars' },
+      site: vicSite(),
     }
   }
   // ─────────────── Mars local (Eagle crater frame)
@@ -793,15 +836,50 @@ function merFrame(t: Met): Frame {
     objs.push({ key: 'lander', model: 'mer-lander', pos: b.p, fwd: axisTilt, side: [1, 0, 0], p: { bags, petals } })
     if (t >= M.petals - 600) {
       const roll = smooth(ramp(t, M.egress - 90, M.egress))
-      objs.push({ key: 'rover', model: 'mer-rover', pos: v3.add(b.p, [0, 0.32 * (1 - roll) + 0.05, -3.2 * roll]), fwd: [0, 1, 0], side: [1, 0, 0], p: { appear: smooth(ramp(t, M.petals - 600, M.petals - 300)) } })
+      // rolling off the petal onto the ground: from the deck height to the wheels' contact with the drawn ground
+      const offL = landingOffset()
+      const gE = offL[0] + b.p[0], gN = -(offL[2] + b.p[2] - 3.2)
+      const ct = roverContact(gE, gN, [0, 1]) // it drives off toward -z (north in this frame: z is south)
+      const deckY = b.p[1] + 0.32, groundY = ct.y - offL[1]
+      const ry = deckY + (groundY - deckY) * roll
+      objs.push({ key: 'rover', model: 'mer-rover', pos: v3.add([b.p[0], 0, b.p[2]], [0, ry, -3.2 * roll]), fwd: v3.norm(v3.lerp([0, 1, 0], ct.up, roll)), side: (() => { const u = v3.norm(v3.lerp([0, 1, 0], ct.up, roll)); return v3.norm(v3.sub([1, 0, 0], v3.mul(u, u[0]))) })(), p: { appear: smooth(ramp(t, M.petals - 600, M.petals - 300)) } })
     }
     focus = v3.add(b.p, [0, 0.6, 0])
     vel = t < M.rest ? velOf((tt) => bounceState(tt).p, t, 0.2) : [0, 0, 0]
     axis = axisTilt
   }
+  // the Eagle-crater frame is placed at the landing site inside the Victoria package frame (measured terrain around it)
+  const off = landingOffset()
+  const sh = (p: V3): V3 => v3.add(p, off)
   return {
-    env: 'mars-local', focus, axis, vel, up, alt: focus[1], sun, objects: objs, bodies: [],
-    site: { pos: [0, 0, 0], up: [0, 1, 0], e: [1, 0, 0], n: [0, 0, -1], kind: 'mars' },
+    env: 'mars-local', focus: sh(focus), axis, vel, up, alt: focus[1], sun, objects: objs.map((o) => ({ ...o, pos: sh(o.pos) })), bodies: [],
+    site: { pos: [0, 0, 0], up: [0, 1, 0], e: [1, 0, 0], n: [0, 0, -1], kind: 'mars', pkg: 'victoria' },
+  }
+}
+
+/**
+ * The surface years on measured terrain: Opportunity at its data-derived position for the date (oppSurface.ts), the
+ * lander left in Eagle crater, dust storms dimming the scene (2007: the six-week storm; 2018: the planet-wide storm that
+ * ended the mission). Lighting for a date-only milestone is the presentation light (no time of day is published).
+ */
+function merSurfaceFrame(t: Met, sun: V3): Frame {
+  const wps = oppWaypoints(OE, MER_LANDING, M.egress)
+  const r = oppRoverPose(wps, t)
+  const off = landingOffset()
+  const objs: Obj[] = [
+    // the lander stays where it landed; the shots of the surface years frame the rover (scenery: not the subject)
+    { key: 'lander', model: 'mer-lander', pos: v3.add(off, [0, -1.85, 0]), fwd: v3.norm(rotAxis([0, 1, 0], [0, 0, 1], 5 * D2R)), side: [1, 0, 0], p: { bags: 0, petals: 1, scenery: 1 } },
+    { key: 'rover', model: 'mer-rover', pos: r.pos, fwd: r.fwd, side: r.side, p: { appear: 1 } },
+  ]
+  const d07 = OE('dust-2007'), lc = OE('last-contact')
+  const dust = Math.max(
+    between(t, d07 - 5 * 86400, d07 + SOL_DUST) ? Math.min(smooth(ramp(t, d07 - 5 * 86400, d07)), 1 - smooth(ramp(t, d07 + SOL_DUST - 10 * 86400, d07 + SOL_DUST))) : 0,
+    smooth(ramp(t, lc - 12 * 86400, lc)),
+  )
+  const front = v3.cross(r.fwd, r.side)
+  return {
+    env: 'mars-local', focus: v3.add(r.pos, [0, 0.7, 0]), axis: front, vel: [0, 0, 0], up: [0, 1, 0], alt: 0.8, sun, objects: objs, bodies: [], dust,
+    site: { pos: [0, 0, 0], up: [0, 1, 0], e: [1, 0, 0], n: [0, 0, -1], kind: 'mars', pkg: 'victoria' },
   }
 }
 

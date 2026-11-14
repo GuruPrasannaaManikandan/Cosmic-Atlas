@@ -2,15 +2,67 @@
   "comment": "Unity WebGL players that a clean checkout (e.g. the Render build) downloads before `vite build`. See scripts/fetch-unity-player.mjs and DEPLOYMENT.md.",
   "players": {
     "mars": {
-      "id": "74731b2a3a5a",
+      "id": "b2ca08f4d080",
       "unity": "6000.3.28f1",
       "dir": "../unity/CosmicAtlas/Builds/MarsExplorer/Build",
-      "baseUrl": "https://github.com/GuruPrasannaaManikandan/Cosmic-Atlas/releases/download/unity-mars-74731b2a3a5a/",
+      "baseUrl": "https://github.com/Agneay-Community-Hub/Abandoned-But-Not-Forgotten-Assets/releases/download/unity-mars-b2ca08f4d080/",
       "files": [
-        { "name": "MarsExplorer.data", "bytes": 41736847, "modified": "2026-11-11T07:10:48.503Z", "sha256": "6b34342c73cc5e759ba1cea7fea6633a1b771a62947406417bb02f724b13188b" },
-        { "name": "MarsExplorer.framework.js", "bytes": 469879, "modified": "2026-11-11T07:15:57.525Z", "sha256": "bd56b8b2f5a29886490bc0b32f9b48dd81ab24b373093e9419c46acddb757b97" },
-        { "name": "MarsExplorer.loader.js", "bytes": 26983, "modified": "2026-11-11T07:15:57.525Z", "sha256": "d5e4018835ce888a5902e3fec6b784c79bb14e89f221c0b2726528f731d18e57" },
-        { "name": "MarsExplorer.wasm", "bytes": 58410923, "modified": "2026-11-11T07:15:56.369Z", "sha256": "a6ec6faaedd5d8cda62560eb6a89ee114f1a1a4bc56b41df5a3bd94e31a414e4" }
+        {
+          "name": "MarsExplorer.data",
+          "bytes": 41744991,
+          "modified": "2026-11-12T11:50:31.149Z",
+          "sha256": "ad4f327441587ca2ebfe2a96b84231cdb80bcdf506de12073331016d958678ba"
+        },
+        {
+          "name": "MarsExplorer.framework.js",
+          "bytes": 469831,
+          "modified": "2026-11-12T11:54:15.238Z",
+          "sha256": "92edb9da30cd798b0db6db21a1322ee3462dee29a499cd923ce9baaff3923d18"
+        },
+        {
+          "name": "MarsExplorer.loader.js",
+          "bytes": 26983,
+          "modified": "2026-11-12T11:54:15.238Z",
+          "sha256": "3342bc500efdee266296ba856a8df1b7a864d0b0af286017dcdcf703ce9b3844"
+        },
+        {
+          "name": "MarsExplorer.wasm",
+          "bytes": 58524922,
+          "modified": "2026-11-12T11:54:14.103Z",
+          "sha256": "db333b107f483eb5390a515d103defea0df7d049626d1a434ae5aaa627c02cc2"
+        }
+      ]
+    },
+    "missions": {
+      "id": "56903bfb025a",
+      "unity": "6000.3.28f1",
+      "dir": "../unity/CosmicAtlas/Builds/MissionsExplorer/Build",
+      "baseUrl": "https://github.com/Agneay-Community-Hub/Abandoned-But-Not-Forgotten-Assets/releases/download/unity-missions-56903bfb025a/",
+      "files": [
+        {
+          "name": "MissionsExplorer.data",
+          "bytes": 31486684,
+          "modified": "2026-11-13T17:55:09.521Z",
+          "sha256": "6515b6bbe52d71eeae80989e289927ddfed5057ac41622e5f339d46504da9fac"
+        },
+        {
+          "name": "MissionsExplorer.framework.js",
+          "bytes": 472253,
+          "modified": "2026-11-13T17:57:36.466Z",
+          "sha256": "20cb98cea83cf4a07805749cad53288f92d9fd3678694e4a26adca6e590a2eec"
+        },
+        {
+          "name": "MissionsExplorer.loader.js",
+          "bytes": 26983,
+          "modified": "2026-11-13T17:57:36.467Z",
+          "sha256": "aa24cd65b1cec24bfe2c99bdd38291436afb0b9393e1aa4d2333efc658187b87"
+        },
+        {
+          "name": "MissionsExplorer.wasm",
+          "bytes": 58895627,
+          "modified": "2026-11-13T17:57:35.982Z",
+          "sha256": "8c488d11d83a4684e462b766e1f034380e3b713b33ad09b30468da59fe5d7673"
+        }
       ]
     }
   }

@@ -35,7 +35,7 @@ MEASURE = """() => {
   const q = (s) => vis(document.querySelector(s))
   const hud = {
     header: q('.surf-top'), compass: q('.surf-compass'), waypoint: q('.surf-waypoint'), night: q('.surf-night'),
-    banner: q('.surf-banner'), prompt: q('.surf-prompt'), minimap: q('.surf-minimap'), keys: q('.surf-keys'),
+    banner: q('.surf-banner, [data-testid=discovery-card]'), prompt: q('.surf-prompt'), minimap: q('.surf-minimap'), keys: q('.surf-keys'),
     bubble: q('[data-testid=guide-bubble]'), touch: q('.touch-stick'), touchBtns: q('.touch-buttons'),
   }
   const panel = q('.discovery')
@@ -82,7 +82,7 @@ async def main(base: str, out: Path, site: str) -> int:
             tag = f"{w}x{h}"
             await page.goto(base, wait_until="networkidle")
             await page.wait_for_function("() => window.__store")
-            await page.get_by_role("button", name="EXPLORE FREELY").click()
+            await page.click("[data-testid=home-explore-solar]")  # the homepage entry (was the EXPLORE FREELY button)
             await page.evaluate(f"() => {{ {ST}.setPlaying(false); {ST}.enterSurface('{site}') }}")
             await page.wait_for_function(f"() => window.__surface && {DBG}.terrain", timeout=60000)
             await page.evaluate(f"() => {SU}.set({{ intro: false }})")
@@ -120,7 +120,7 @@ async def main(base: str, out: Path, site: str) -> int:
             check(f"[{tag}] inspecting: close button visible and clickable", m2["close"] and m2["close"]["inView"] and m2["close"]["clickable"], m2["close"])
             ti = m2["tabInfo"] or {"scrollbar": True, "tabs": []}
             clipped = [t["label"] for t in ti["tabs"] if t["clipped"]]
-            check(f"[{tag}] inspecting: all {len(ti['tabs'])} tabs fully visible, no visible tab scrollbar", len(ti["tabs"]) == 5 and not clipped and not ti["scrollbar"], {"clipped": clipped, "scrollbar": ti["scrollbar"]})
+            check(f"[{tag}] inspecting: all {len(ti['tabs'])} tabs fully visible, no visible tab scrollbar", len(ti["tabs"]) == 6 and not clipped and not ti["scrollbar"], {"clipped": clipped, "scrollbar": ti["scrollbar"]})
             cv = m2["canvas"]
             side = pn and pn["h"] > 0.8 * m2["vh"]
             if side:
@@ -147,7 +147,7 @@ async def main(base: str, out: Path, site: str) -> int:
                 except Exception:  # noqa: BLE001
                     ok_tabs = False
             await page.screenshot(path=str(out / f"{tag}_inspect_lasttab.jpg"), type="jpeg", quality=80)
-            check(f"[{tag}] inspecting: every tab can be selected", ok_tabs and len(names) == 5, names)
+            check(f"[{tag}] inspecting: every tab can be selected", ok_tabs and len(names) == 6, names)  # Record, Inspect, Story, Specifications, Timeline, Science (10052b3)
             m3 = await page.evaluate(MEASURE)
             check(f"[{tag}] inspecting: no horizontal page overflow", not m3["overflowX"])
             # collapsing the record gives the 3-D view back; expanding restores it

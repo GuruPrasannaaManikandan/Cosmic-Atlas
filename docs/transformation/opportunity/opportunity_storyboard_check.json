@@ -1,0 +1,461 @@
+[
+ {
+  "check": "liftoff: the scene shows it (delta-core, subject 0.727 of the screen)",
+  "pass": true,
+  "detail": {
+   "env": "earth",
+   "models": [
+    "delta-core",
+    "gem",
+    "gem",
+    "gem",
+    "gem",
+    "gem",
+    "gem",
+    "gem",
+    "gem",
+    "gem",
+    "delta-stage2",
+    "star48",
+    "mer-cruise",
+    "fairing",
+    "fairing"
+   ],
+   "pkg": null
+  }
+ },
+ {
+  "check": "fairing: the scene shows it (fairing, subject 2.000 of the screen)",
+  "pass": true,
+  "detail": {
+   "env": "earth",
+   "models": [
+    "delta-stage2",
+    "star48",
+    "mer-cruise",
+    "fairing",
+    "fairing"
+   ],
+   "pkg": null
+  }
+ },
+ {
+  "check": "stage3-ign: the scene shows it (star48, subject 0.155 of the screen)",
+  "pass": true,
+  "detail": {
+   "env": "earth",
+   "models": [
+    "star48",
+    "mer-cruise"
+   ],
+   "pkg": null
+  }
+ },
+ {
+  "check": "sep: the scene shows it (mer-cruise, subject 0.064 of the screen)",
+  "pass": true,
+  "detail": {
+   "env": "earth",
+   "models": [
+    "mer-cruise"
+   ],
+   "pkg": null
+  }
+ },
+ {
+  "check": "cruise: the scene shows it (mer-cruise, subject 0.172 of the screen)",
+  "pass": true,
+  "detail": {
+   "env": "interplanetary",
+   "models": [
+    "mer-cruise"
+   ],
+   "pkg": null
+  }
+ },
+ {
+  "check": "cruise-sep: the scene shows it (mer-aeroshell, subject 2.000 of the screen)",
+  "pass": true,
+  "detail": {
+   "env": "mars",
+   "models": [
+    "mer-aeroshell",
+    "mer-cruise"
+   ],
+   "pkg": "victoria"
+  }
+ },
+ {
+  "check": "entry: the scene shows it (mer-aeroshell, subject 0.116 of the screen)",
+  "pass": true,
+  "detail": {
+   "env": "mars",
+   "models": [
+    "mer-aeroshell"
+   ],
+   "pkg": "victoria"
+  }
+ },
+ {
+  "check": "chute: the scene shows it (mer-backshell, subject 0.700 of the screen)",
+  "pass": true,
+  "detail": {
+   "env": "mars-local",
+   "models": [
+    "mer-backshell",
+    "mer-chute",
+    "mer-heatshield",
+    "mer-lander"
+   ],
+   "pkg": "victoria"
+  }
+ },
+ {
+  "check": "airbags: the scene shows it (mer-lander, subject 0.830 of the screen)",
+  "pass": true,
+  "detail": {
+   "env": "mars-local",
+   "models": [
+    "mer-backshell",
+    "mer-chute",
+    "mer-lander"
+   ],
+   "pkg": "victoria"
+  }
+ },
+ {
+  "check": "rad: the scene shows it (mer-backshell, subject 0.830 of the screen)",
+  "pass": true,
+  "detail": {
+   "env": "mars-local",
+   "models": [
+    "mer-backshell",
+    "mer-chute",
+    "mer-lander"
+   ],
+   "pkg": "victoria"
+  }
+ },
+ {
+  "check": "impact: the scene shows it (mer-lander, subject 0.061 of the screen)",
+  "pass": true,
+  "detail": {
+   "env": "mars-local",
+   "models": [
+    "mer-lander"
+   ],
+   "pkg": "victoria"
+  }
+ },
+ {
+  "check": "rest: the scene shows it (mer-lander, subject 0.535 of the screen)",
+  "pass": true,
+  "detail": {
+   "env": "mars-local",
+   "models": [
+    "mer-lander"
+   ],
+   "pkg": "victoria"
+  }
+ },
+ {
+  "check": "petals: the scene shows it (mer-lander, subject 0.538 of the screen)",
+  "pass": true,
+  "detail": {
+   "env": "mars-local",
+   "models": [
+    "mer-lander",
+    "mer-rover"
+   ],
+   "pkg": "victoria"
+  }
+ },
+ {
+  "check": "egress: the scene shows it (mer-rover, subject 0.721 of the screen)",
+  "pass": true,
+  "detail": {
+   "env": "mars-local",
+   "models": [
+    "mer-lander",
+    "mer-rover"
+   ],
+   "pkg": "victoria"
+  }
+ },
+ {
+  "check": "water: the scene shows it (mer-rover, subject 0.539 of the screen, close view 6.9 m)",
+  "pass": true,
+  "detail": {
+   "env": "mars-local",
+   "models": [
+    "mer-lander",
+    "mer-rover"
+   ],
+   "pkg": "victoria"
+  }
+ },
+ {
+  "check": "endurance: the scene shows it (mer-rover, subject 0.222 of the screen, close view 16.4 m)",
+  "pass": true,
+  "detail": {
+   "env": "mars-local",
+   "models": [
+    "mer-lander",
+    "mer-rover"
+   ],
+   "pkg": "victoria"
+  }
+ },
+ {
+  "check": "heat-shield-rock: the scene shows it (mer-rover, subject 0.443 of the screen, close view 8.3 m)",
+  "pass": true,
+  "detail": {
+   "env": "mars-local",
+   "models": [
+    "mer-lander",
+    "mer-rover"
+   ],
+   "pkg": "victoria"
+  }
+ },
+ {
+  "check": "freed: the scene shows it (mer-rover, subject 0.460 of the screen, close view 8.9 m)",
+  "pass": true,
+  "detail": {
+   "env": "mars-local",
+   "models": [
+    "mer-lander",
+    "mer-rover"
+   ],
+   "pkg": "victoria"
+  }
+ },
+ {
+  "check": "victoria-arrival: the scene shows it (mer-rover, subject 0.174 of the screen, close view 20.9 m)",
+  "pass": true,
+  "detail": {
+   "env": "mars-local",
+   "models": [
+    "mer-lander",
+    "mer-rover"
+   ],
+   "pkg": "victoria"
+  }
+ },
+ {
+  "check": "dust-2007: the scene shows it (mer-rover, subject 0.172 of the screen, close view 21.1 m)",
+  "pass": true,
+  "detail": {
+   "env": "mars-local",
+   "models": [
+    "mer-lander",
+    "mer-rover"
+   ],
+   "pkg": "victoria"
+  }
+ },
+ {
+  "check": "victoria-entry: the scene shows it (mer-rover, subject 0.207 of the screen, close view 17.6 m)",
+  "pass": true,
+  "detail": {
+   "env": "mars-local",
+   "models": [
+    "mer-lander",
+    "mer-rover"
+   ],
+   "pkg": "victoria"
+  }
+ },
+ {
+  "check": "endeavour: the scene shows it (mer-rover, subject 0.113 of the screen, close view 32.0 m)",
+  "pass": true,
+  "detail": {
+   "env": "mars-local",
+   "models": [
+    "mer-lander",
+    "mer-rover"
+   ],
+   "pkg": "victoria"
+  }
+ },
+ {
+  "check": "marathon: the scene shows it (mer-rover, subject 0.202 of the screen, close view 18.0 m)",
+  "pass": true,
+  "detail": {
+   "env": "mars-local",
+   "models": [
+    "mer-lander",
+    "mer-rover"
+   ],
+   "pkg": "victoria"
+  }
+ },
+ {
+  "check": "perseverance-valley: the scene shows it (mer-rover, subject 0.185 of the screen, close view 19.6 m)",
+  "pass": true,
+  "detail": {
+   "env": "mars-local",
+   "models": [
+    "mer-lander",
+    "mer-rover"
+   ],
+   "pkg": "victoria"
+  }
+ },
+ {
+  "check": "last-contact: the scene shows it (mer-rover, subject 0.146 of the screen, close view 24.9 m)",
+  "pass": true,
+  "detail": {
+   "env": "mars-local",
+   "models": [
+    "mer-lander",
+    "mer-rover"
+   ],
+   "pkg": "victoria"
+  }
+ },
+ {
+  "check": "dust storm 2007: the scene darkens (frame dust)",
+  "pass": true,
+  "detail": 1
+ },
+ {
+  "check": "Mars is opaque at cruise-sep: no star pixels on the disc (243619 disc px; stars outside it: 1735)",
+  "pass": true,
+  "detail": {
+   "insideDisc": 0,
+   "outsideDisc": 1735,
+   "discPx": 243619,
+   "disc": {
+    "x": 800.0000064877763,
+    "y": 756.4593010276387,
+    "r": 410.6605322468104,
+    "front": true
+   }
+  }
+ },
+ {
+  "check": "Mars is opaque at entry: no star pixels on the disc (0 disc px; stars outside it: 560)",
+  "pass": true,
+  "detail": {
+   "insideDisc": 0,
+   "outsideDisc": 560,
+   "discPx": 0,
+   "disc": {
+    "x": 800.0003599503177,
+    "y": 1782.9494668730504,
+    "r": 843.8333202083538,
+    "front": true
+   }
+  }
+ },
+ {
+  "check": "completion: compact panel (under 25 % of the screen), duration / distance / status shown, milestone replay offered",
+  "pass": true,
+  "detail": {
+   "areaFraction": 0.163,
+   "stats": "Planned\n90 Martian days, about 1 km\nWorked on Mars\nmore than 14 years (landed 25 Jan 2004, last signal 10 Jun 2018)\nDistance driven\n45.16 km"
+  }
+ },
+ {
+  "check": "completion: the rover is still in the scene behind the panel (Perseverance Valley)",
+  "pass": true,
+  "detail": [
+   "mer-lander",
+   "mer-rover"
+  ]
+ },
+ {
+  "check": "ascent 0300m: planet-centred frame, altitude = position (300 m vs 300 m), no void below (black 0.000%)",
+  "pass": true,
+  "detail": {
+   "env": "mars",
+   "alt": 300.1500289055391,
+   "craftAlt": 300.1500289053656,
+   "terrain": true,
+   "fog": 1.5557644336195805e-05
+  }
+ },
+ {
+  "check": "ascent 0600m: planet-centred frame, altitude = position (393 m vs 393 m), no void below (black 0.000%)",
+  "pass": true,
+  "detail": {
+   "env": "mars",
+   "alt": 392.7022181030321,
+   "craftAlt": 392.7022181027569,
+   "terrain": true,
+   "fog": 1.533058003941623e-05
+  }
+ },
+ {
+  "check": "ascent a3km: planet-centred frame, altitude = position (2421 m vs 2421 m), no void below (black 0.000%)",
+  "pass": true,
+  "detail": {
+   "env": "mars",
+   "alt": 2421.1670071681096,
+   "craftAlt": 2421.1670071678236,
+   "terrain": true,
+   "fog": 1.2770080241402288e-05
+  }
+ },
+ {
+  "check": "ascent b10km: planet-centred frame, altitude = position (8107 m vs 8107 m), no void below (black 0.000%)",
+  "pass": true,
+  "detail": {
+   "env": "mars",
+   "alt": 8107.091238022809,
+   "craftAlt": 8107.091238022316,
+   "terrain": true,
+   "fog": 7.356274341114306e-06
+  }
+ },
+ {
+  "check": "ascent c40km: planet-centred frame, altitude = position (19874 m vs 19874 m), no void below (black 0.000%)",
+  "pass": true,
+  "detail": {
+   "env": "mars",
+   "alt": 19873.639735216722,
+   "craftAlt": 19873.639735216275,
+   "terrain": true,
+   "fog": 2.0368237107026002e-06
+  }
+ },
+ {
+  "check": "ascent d100km: planet-centred frame, altitude = position (43968 m vs 43968 m), no void below (black 0.000%)",
+  "pass": true,
+  "detail": {
+   "env": "mars",
+   "alt": 43968.31413339316,
+   "craftAlt": 43968.31413339265,
+   "terrain": true,
+   "fog": 2.98512099766274e-08
+  }
+ },
+ {
+  "check": "ascent e250km: planet-centred frame, altitude = position (106155 m vs 106155 m), no void below (black 0.000%)",
+  "pass": true,
+  "detail": {
+   "env": "mars",
+   "alt": 106155.22499903645,
+   "craftAlt": 106155.22499903617,
+   "terrain": true,
+   "fog": 1.1019303281682323e-10
+  }
+ },
+ {
+  "check": "ascent f400km: planet-centred frame, altitude = position (366352 m vs 366352 m), no void below (black 18.754%)",
+  "pass": true,
+  "detail": {
+   "env": "mars",
+   "alt": 366351.90833360533,
+   "craftAlt": 366351.9083336047,
+   "terrain": true,
+   "fog": 1.92168848335924e-151
+  }
+ },
+ {
+  "check": "no console / page errors",
+  "pass": true,
+  "detail": []
+ }
+]

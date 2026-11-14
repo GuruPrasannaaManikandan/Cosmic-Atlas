@@ -1,147 +1,76 @@
 import { useEffect, useRef, useState } from 'react'
-import { audio } from '../audio/CosmicAudioEngine'
-import { SOUNDTRACKS, SoundtrackCategory } from '../audio/types'
+import { audio, type AudioSettings } from '../audio/CosmicAudioEngine'
+import { planetaryAudio } from '../audio/planetaryAudio'
+import { PROFILES } from '../audio/acoustics'
+import './audioSettings.css'
 
+const CATEGORIES: { key: keyof Omit<AudioSettings, 'muted' | 'master'>; label: string; hint: string }[] = [
+  { key: 'ambience', label: 'Environment', hint: 'Wind and dust where there is air' },
+  { key: 'mechanical', label: 'Vehicles & equipment', hint: 'THEIA, the carrier, rockets, instruments' },
+  { key: 'mission', label: 'Mission', hint: 'Replay events and radio' },
+  { key: 'narration', label: 'Narration', hint: 'The spoken guide' },
+  { key: 'cinematic', label: 'Cinematic', hint: 'Optional music (off unless you start it)' },
+]
+
+/**
+ * SOUND — the app's one audio control (CosmicAudioEngine): a real master switch that every sound obeys, master and
+ * category volumes, all remembered. It says when the browser is still waiting for a click before it may play sound,
+ * and what can be heard where the camera is (no sound in a vacuum, thin air on Mars).
+ */
 export function AudioPlayer() {
   const [, setTick] = useState(0)
   const [open, setOpen] = useState(false)
-  const popoverRef = useRef<HTMLDivElement>(null)
-
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => audio.subscribe(() => setTick((x) => x + 1)), [])
   useEffect(() => {
-    return audio.subscribe(() => setTick((x) => x + 1))
-  }, [])
-
-  useEffect(() => {
-    const handleOutside = (e: MouseEvent) => {
-      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
-        setOpen(false)
-      }
-    }
-    if (open) {
-      window.addEventListener('mousedown', handleOutside)
-    }
-    return () => window.removeEventListener('mousedown', handleOutside)
+    if (!open) return
+    const iv = setInterval(() => setTick((x) => x + 1), 1000) // the "where you are" line follows the scene
+    const out = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false) }
+    window.addEventListener('mousedown', out)
+    return () => { clearInterval(iv); window.removeEventListener('mousedown', out) }
   }, [open])
 
-  const isPlaying = audio.getIsPlaying()
-  const isMuted = audio.getIsMuted()
-  const volume = audio.getVolume()
-  const sfxEnabled = audio.getSfxEnabled()
-  const currentTrack = audio.getTrack()
-  const trackInfo = audio.getTrackInfo()
+  const S = audio.getSettings()
+  const muted = S.muted
+  const locked = audio.status() === 'locked'
+  const playing = audio.getIsPlaying()
+  const medium = planetaryAudio.stats.medium
+  const owner = planetaryAudio.stats.owner()
 
   return (
-    <div className="audio-player-widget" ref={popoverRef}>
-      {/* Topnav compact trigger */}
-      <button
-        className={'btn ghost audio-btn' + (isPlaying ? ' on' : '') + (isMuted ? ' muted' : '')}
-        onClick={() => setOpen(!open)}
-        title={isMuted ? 'Audio Muted' : isPlaying ? `Playing: ${trackInfo.title}` : 'Cosmic Audio Engine'}
-        aria-label="Cosmic Audio Engine controls"
-      >
-        <span className="audio-icon">{isMuted ? '🔇' : isPlaying ? '🎵' : '🔈'}</span>
-        <span className="audio-label">{isMuted ? 'Muted' : isPlaying ? trackInfo.title : 'Audio'}</span>
-        {isPlaying && !isMuted && (
-          <span className="audio-eq" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-        )}
+    <div className="audio-player-widget" ref={ref}>
+      <button className={'btn ghost audio-btn' + (muted ? ' muted' : '')} onClick={() => { void audio.unlock(); setOpen(!open) }}
+        aria-label={`Sound settings: sound is ${muted ? 'off' : 'on'}`} aria-expanded={open} data-testid="sound-button" data-muted={muted ? 'true' : 'false'}>
+        <span className="audio-icon" aria-hidden>{muted ? '🔇' : '🔊'}</span>
+        <span className="audio-label">Sound {muted ? 'off' : 'on'}</span>
       </button>
-
-      {/* Flyout Audio Control Panel */}
       {open && (
-        <div className="audio-popover glass" role="dialog" aria-label="Audio controls">
-          <div className="panel-head">
-            <div>
-              <div className="eyebrow cy">COSMIC AUDIO ENGINE</div>
-              <h3>Space Odyssey Soundscape</h3>
-            </div>
-            <button className="icon-btn" onClick={() => setOpen(false)} aria-label="Close audio settings">
-              ✕
+        <div className="audio-popover sound-panel glass" role="dialog" aria-label="Sound settings" data-testid="sound-panel">
+          <div className="sound-head">
+            <b>Sound</b>
+            <button className={'sound-switch' + (muted ? '' : ' on')} role="switch" aria-checked={!muted} onClick={() => { void audio.unlock(); audio.setMuted(!muted) }} data-testid="sound-toggle">
+              <i />{muted ? 'Off' : 'On'}
             </button>
           </div>
-
-          <div className="audio-current-track">
-            <b>{trackInfo.title}</b>
-            <div className="audio-track-sub">{trackInfo.subtitle}</div>
-            <p className="audio-track-desc">{trackInfo.description}</p>
-          </div>
-
-          {/* Primary Transport Controls */}
-          <div className="audio-transport">
-            <button
-              className={'btn ' + (isPlaying ? 'primary' : '')}
-              onClick={() => {
-                audio.playUiClick()
-                audio.togglePlay()
-              }}
-            >
-              {isPlaying ? '⏸ Pause' : '▶ Play Ambience'}
-            </button>
-            <button
-              className={'btn ' + (isMuted ? 'warn' : '')}
-              onClick={() => {
-                audio.playUiClick()
-                audio.toggleMute()
-              }}
-              title={isMuted ? 'Unmute' : 'Mute'}
-            >
-              {isMuted ? '🔇 Unmute' : '🔊 Mute'}
-            </button>
-          </div>
-
-          {/* Master Volume Slider */}
-          <div className="audio-vol-row">
-            <label htmlFor="audio-vol">Volume: {Math.round(volume * 100)}%</label>
-            <input
-              id="audio-vol"
-              type="range"
-              min="0"
-              max="1"
-              step="0.01"
-              value={volume}
-              onChange={(e) => audio.setVolume(parseFloat(e.target.value))}
-              disabled={isMuted}
-            />
-          </div>
-
-          {/* Soundtrack Category Selector */}
-          <div className="audio-select-row">
-            <label htmlFor="audio-track-select">Soundtrack Theme:</label>
-            <select
-              id="audio-track-select"
-              className="audio-track-dropdown"
-              value={currentTrack}
-              onChange={(e) => audio.setTrack(e.target.value as SoundtrackCategory)}
-            >
-              {Object.values(SOUNDTRACKS).map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.title} ({t.key})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Environmental Sound Effects Toggle */}
-          <div className="audio-toggle-row">
-            <label>
-              <input
-                type="checkbox"
-                checked={sfxEnabled}
-                onChange={(e) => audio.setSfxEnabled(e.target.checked)}
-              />
-              <span>Environmental SFX (UI, thrusters, cosmic events)</span>
+          {locked && !muted && <p className="sound-note warn" data-testid="sound-locked">Your browser starts sound after your first click or key press.</p>}
+          <label className="sound-row master">
+            <span>Master</span>
+            <input type="range" min={0} max={100} value={Math.round(S.master * 100)} disabled={muted} onChange={(e) => audio.setVolume(Number(e.target.value) / 100)} aria-label="Master volume" data-testid="vol-master" />
+            <output>{Math.round(S.master * 100)}</output>
+          </label>
+          {CATEGORIES.map((c) => (
+            <label key={c.key} className="sound-row" title={c.hint}>
+              <span>{c.label}</span>
+              <input type="range" min={0} max={100} value={Math.round(S[c.key] * 100)} disabled={muted} onChange={(e) => audio.setCategory(c.key, Number(e.target.value) / 100)} aria-label={`${c.label} volume`} data-testid={`vol-${c.key}`} />
+              <output>{Math.round(S[c.key] * 100)}</output>
             </label>
+          ))}
+          <div className="sound-music">
+            <button className="btn small ghost" onClick={() => { void audio.unlock(); audio.togglePlay() }} disabled={muted} data-testid="music-toggle">{playing ? '❚❚ Stop music' : '♪ Play music'}</button>
+            {playing && <span className="muted small">{audio.getTrackInfo().title} · generated</span>}
           </div>
-
-          {/* Scientific Licensing & Provenance Footer */}
-          <div className="audio-provenance">
-            <small>
-              Synthesized in real-time via Web Audio API. 100% original, copyright-free procedural soundtrack.
-            </small>
-          </div>
+          <p className="sound-note" data-testid="sound-where">{owner ? PROFILES[medium].note : 'Sounds follow the place you explore: none in the vacuum of space or on the Moon outside, thin and quiet on Mars.'}</p>
+          <p className="sound-note muted">All sounds are generated reconstructions, not NASA recordings.</p>
         </div>
       )}
     </div>

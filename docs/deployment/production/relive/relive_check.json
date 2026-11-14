@@ -1,0 +1,263 @@
+{
+ "missions": {
+  "apollo-11": {
+   "shots": {
+    "pad": {
+     "phase": "count",
+     "clock": "T\u2212000:00:04",
+     "tele": []
+    },
+    "liftoff": {
+     "phase": "sic",
+     "clock": "T+000:00:05",
+     "tele": [
+      "Height above the groundabout 88 m",
+      "Speedabout 1 m/s"
+     ]
+    },
+    "maxq": {
+     "phase": "sic",
+     "clock": "T+000:01:23",
+     "tele": [
+      "Height above the ground13.6 km",
+      "Speed504 m/s"
+     ]
+    },
+    "staging": {
+     "phase": "sii",
+     "clock": "T+000:02:43",
+     "tele": [
+      "Height above the groundabout 67.2 km",
+      "Speedabout 2.4 km/s"
+     ]
+    },
+    "tower-jett": {
+     "phase": "sii",
+     "clock": "T+000:03:19",
+     "tele": [
+      "Height above the groundabout 80.7 km",
+      "Speedabout 2.8 km/s"
+     ]
+    },
+    "sii": {
+     "phase": "sii",
+     "clock": "T+000:06:59",
+     "tele": [
+      "Height above the groundabout 164.7 km",
+      "Speedabout 4.9 km/s"
+     ]
+    },
+    "orbit": {
+     "phase": "epo",
+     "clock": "T+000:50:00",
+     "tele": []
+    },
+    "tli": {
+     "phase": "tli",
+     "clock": "T+002:46:40",
+     "tele": [
+      "Speedabout 9.1 km/s"
+     ]
+    },
+    "docking": {
+     "phase": "td",
+     "clock": "T+003:21:40",
+     "tele": [
+      "Speedabout 7.1 km/s",
+      "Height above Earthabout 9,080 m"
+     ]
+    },
+    "coast": {
+     "phase": "coast-out",
+     "clock": "T+041:40:00",
+     "tele": []
+    },
+    "loi": {
+     "phase": "loi",
+     "clock": "T+075:51:40",
+     "tele": []
+    },
+    "undock": {
+     "phase": "lunar-orbit",
+     "clock": "T+100:13:20",
+     "tele": []
+    },
+    "powered-descent": {
+     "phase": "descent",
+     "clock": "T+102:38:20",
+     "tele": [
+      "Height above the groundabout 8,765 m"
+     ]
+    },
+    "final": {
+     "phase": "descent",
+     "clock": "T+102:45:00",
+     "tele": [
+      "Height above the groundabout 795 m"
+     ]
+    },
+    "landed": {
+     "phase": "surface",
+     "clock": "T+102:55:00",
+     "tele": []
+    },
+    "eva": {
+     "phase": "surface",
+     "clock": "T+110:16:40",
+     "tele": []
+    },
+    "lunar-liftoff": {
+     "phase": "ascent",
+     "clock": "T+124:22:25",
+     "tele": []
+    },
+    "rendezvous": {
+     "phase": "ascent",
+     "clock": "T+128:01:40",
+     "tele": []
+    },
+    "tei": {
+     "phase": "tei",
+     "clock": "T+135:25:00",
+     "tele": [
+      "Speedabout 2.1 km/s"
+     ]
+    },
+    "entry": {
+     "phase": "entry",
+     "clock": "T+195:05:00",
+     "tele": []
+    },
+    "chutes": {
+     "phase": "recovery",
+     "clock": "T+195:15:00",
+     "tele": []
+    },
+    "splashdown": {
+     "phase": "recovery",
+     "clock": "T+195:21:40",
+     "tele": []
+    }
+   },
+   "checks": {
+    "intro": true,
+    "playing": "playing",
+    "clockAfter3s": "T\u2212000:00:08",
+    "cardAfterNext": true,
+    "fps": 60.3,
+    "infoPanel": true,
+    "ended": true,
+    "handoff": true,
+    "closed": true,
+    "snapshotRestored": true,
+    "resumeOffered": true
+   }
+  },
+  "mer-opportunity": {
+   "shots": {
+    "pad": {
+     "phase": "count",
+     "clock": "L\u221200:00:03",
+     "tele": []
+    },
+    "liftoff": {
+     "phase": "boost",
+     "clock": "L+00:00:08",
+     "tele": []
+    },
+    "airlit": {
+     "phase": "boost",
+     "clock": "L+00:01:04",
+     "tele": []
+    },
+    "fairing": {
+     "phase": "boost",
+     "clock": "L+00:04:52",
+     "tele": []
+    },
+    "parking": {
+     "phase": "parking",
+     "clock": "L+00:33:19",
+     "tele": []
+    },
+    "stage3": {
+     "phase": "departure",
+     "clock": "L+01:11:40",
+     "tele": []
+    },
+    "cruise": {
+     "phase": "cruise",
+     "clock": "L+23 d 03:33:19",
+     "tele": []
+    },
+    "cruise-sep": {
+     "phase": "entry",
+     "clock": "L+201 d 01:16:23",
+     "tele": []
+    },
+    "entry": {
+     "phase": "entry",
+     "clock": "L+201 d 01:32:23",
+     "tele": []
+    },
+    "chute": {
+     "phase": "descent",
+     "clock": "L+201 d 01:35:18",
+     "tele": [
+      "Height above the ground7,520 m",
+      "Speed434 m/s"
+     ]
+    },
+    "airbags-rad": {
+     "phase": "descent",
+     "clock": "L+201 d 01:36:40",
+     "tele": [
+      "Height above the ground127 m",
+      "Speed71 m/s"
+     ]
+    },
+    "bounce": {
+     "phase": "bounces",
+     "clock": "L+201 d 01:36:53",
+     "tele": [
+      "Height above the ground9 m",
+      "Speed71 m/s"
+     ]
+    },
+    "rest": {
+     "phase": "unfold",
+     "clock": "L+201 d 01:39:15",
+     "tele": []
+    },
+    "petals": {
+     "phase": "unfold",
+     "clock": "L+201 d 04:39:15",
+     "tele": []
+    },
+    "egress": {
+     "phase": "egress",
+     "clock": "L+207 d 07:42:15",
+     "tele": []
+    }
+   },
+   "checks": {
+    "intro": true,
+    "playing": "playing",
+    "clockAfter3s": "L\u221200:00:06",
+    "cardAfterNext": true,
+    "fps": 60.3,
+    "infoPanel": true,
+    "ended": true,
+    "handoff": true,
+    "closed": true,
+    "snapshotRestored": true,
+    "resumeOffered": true
+   }
+  }
+ },
+ "console": [],
+ "menuCards": [
+  "relive-apollo-11",
+  "relive-mer-opportunity"
+ ]
+}

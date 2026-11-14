@@ -9,6 +9,7 @@
  *   the story can never stall.
  * - Every sentence keeps the source ids of the story part it came from.
  */
+import { audio } from '../audio/CosmicAudioEngine'
 import { create } from 'zustand'
 import { storyFor, PART_FOCUS, StoryPart } from '../missions/stories'
 import { useGuide, readMs } from './guide'
@@ -108,15 +109,21 @@ export const useNarrator = create<NarratorState>((set, get) => {
     }
     lineStarted = Date.now()
     remaining = dur
-    if (voice && canSpeak()) {
+    // the app's sound settings: muted (or narration at 0) = captions only; while speaking, the environment is ducked
+    const nv = audio.narrationVolume()
+    if (voice && canSpeak() && nv > 0) {
       const u = new SpeechSynthesisUtterance(line.text)
+      u.volume = nv
       u.rate = 0.95 * rate
+      audio.setDucked(true)
       u.onboundary = (e) => t === token && set({ charIdx: e.charIndex })
       u.onend = () => {
+        audio.setDucked(false)
         if (watchdog) clearTimeout(watchdog)
         advance()
       }
       u.onerror = () => {
+        audio.setDucked(false)
         if (watchdog) clearTimeout(watchdog)
         advance()
       }
@@ -162,6 +169,7 @@ export const useNarrator = create<NarratorState>((set, get) => {
       clearTimers()
       remaining = Math.max(500, remaining - (Date.now() - lineStarted))
       if (canSpeak()) window.speechSynthesis.cancel()
+      audio.setDucked(false)
       set({ state: 'paused' })
     },
     // resume restarts the current sentence (speech engines can't reliably resume mid-utterance)
@@ -170,6 +178,7 @@ export const useNarrator = create<NarratorState>((set, get) => {
       token++
       clearTimers()
       if (canSpeak()) window.speechSynthesis.cancel()
+      audio.setDucked(false)
       set({ state: 'idle', idx: -1, charIdx: -1 })
       useGuide.getState().clear('story')
     },

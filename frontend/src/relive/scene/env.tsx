@@ -4,16 +4,53 @@
  * and the light. Local patches are spherical caps built in float64 relative to the site so they sit exactly on the
  * globe; their texture/relief is ILLUSTRATIVE (the measured terrain lives in the Explore views).
  */
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import { R_EARTH, R_MARS, R_MOON, type V3, helioEcliptic, v3 } from '../geo'
 import { live } from './live'
 import { AtmosphereRim, SkyDome, Stars } from './effects'
+import { MarsSurface, patchGlobeHole, surfaceHole } from './marsSurface'
+import { groundUp, onTerrain, OPP_LANDING_EN } from '../marsSurfaceData'
+import { EAGLE_HOLE_M, EAGLE_PATCH_M, oppGround } from '../oppSurface'
+import { craterField, marsHeight } from '../craters'
+import { quality } from './quality'
+
+/**
+ * Heavy resources (planet spheres, terrain patches, generated ground textures) are built ONCE per session and shared
+ * by every mount: environments are kept mounted during a replay (ReliveScene), and a later replay reuses them.
+ * Building them on every environment change was what made seeking and jumping stall (Milestone 5 profile).
+ */
+const CACHE = new Map<string, unknown>()
+function cached<T>(key: string, build: () => T): T {
+  let v = CACHE.get(key) as T | undefined
+  if (v === undefined) { v = build(); CACHE.set(key, v) }
+  return v
+}
+const sphere = (w: number, h: number) => cached(`sphere:${w}x${h}`, () => new THREE.SphereGeometry(1, w, h))
+const _v = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0)
 
 const TEX = '/assets/astronomy/textures/'
 
 /** the scene is drawn relative to the subject (floating origin): every env-frame point p is placed at p − focus */
+/**
+ * Writes a path into a line's position buffer relative to the subject, reusing the buffer (no per-frame allocation;
+ * the old setFromPoints made new vectors and a new attribute every frame).
+ */
+function writePath(line: THREE.Line, path: V3[]) {
+  const g = line.geometry as THREE.BufferGeometry
+  let a = g.getAttribute('position') as THREE.BufferAttribute | undefined
+  if (!a || a.count < path.length) {
+    a = new THREE.BufferAttribute(new Float32Array(Math.max(256, path.length) * 3), 3).setUsage(THREE.DynamicDrawUsage)
+    g.setAttribute('position', a)
+  }
+  const o = live.frame!.focus, arr = a.array as Float32Array
+  for (let i = 0; i < path.length; i++) { const p = path[i]; arr[i * 3] = p[0] - o[0]; arr[i * 3 + 1] = p[1] - o[1]; arr[i * 3 + 2] = p[2] - o[2] }
+  a.needsUpdate = true
+  g.setDrawRange(0, path.length)
+  line.frustumCulled = false // the bounds change every frame
+}
+
 export const rel = (p: V3): [number, number, number] => {
   const f = live.frame!.focus
   return [p[0] - f[0], p[1] - f[1], p[2] - f[2]]
@@ -33,9 +70,9 @@ function Globe({ id, radius, map, rough = 0.95, rotY = 0, emissive }: { id: stri
     ref.current.rotation.y = b.rotY ?? rotY
   })
   return (
-    <mesh ref={ref} scale={radius} receiveShadow>
-      <sphereGeometry args={[1, 512, 256]} />
-      <meshStandardMaterial map={tex} roughness={rough} metalness={0} emissive={emissive ?? '#000'} emissiveIntensity={emissive ? 1 : 0} />
+    <mesh ref={ref} scale={radius} receiveShadow geometry={sphere(quality.profile.globe[0], quality.profile.globe[1])}>
+      {/* Mars: opened under the measured site terrain while it is drawn (marsSurface.tsx), so craters are not buried */}
+      <meshStandardMaterial ref={(m) => { if (m && (id === 'mars' || id === 'moon') && !m.userData.hole) { m.userData.hole = true; patchGlobeHole(m, id) } }} map={tex} roughness={rough} metalness={0} emissive={emissive ?? '#000'} emissiveIntensity={emissive ? 1 : 0} />
     </mesh>
   )
 }
@@ -52,8 +89,7 @@ function Clouds() {
     ;(ref.current.material as THREE.MeshStandardMaterial).opacity = Math.min(1, Math.max(0, (camAlt - 6000) / 30000)) * 0.5
   })
   return (
-    <mesh ref={ref} scale={R_EARTH + 9000}>
-      <sphereGeometry args={[1, 128, 64]} />
+    <mesh ref={ref} scale={R_EARTH + 9000} geometry={sphere(128, 64)}>
       <meshStandardMaterial map={tex} color="#ffffff" transparent depthWrite={false} roughness={1} opacity={0.5} />
     </mesh>
   )
@@ -86,6 +122,11 @@ function capGeometry(up: V3, R: number, rad: number, n: number, height?: (x: num
   g.setIndex(idx)
   g.computeVertexNormals()
   return { g, e, n: nn }
+}
+
+/** procedural ground texture, built once per kind and repetition */
+function groundTex(kind: 'pad' | 'moon' | 'mars' | 'ocean', repeat: number) {
+  return cached(`ground:${kind}:${repeat}`, () => { const t = groundTexture(kind); t.repeat.set(repeat, repeat); return t })
 }
 
 /** procedural ground texture (canvas) */
@@ -122,34 +163,14 @@ function groundTexture(kind: 'pad' | 'moon' | 'mars' | 'ocean', size = 1024) {
   return t
 }
 
-/** craters: deterministic small bowls (illustrative regolith relief) */
-function craterField(seed: number, count: number, span: number, rMin: number, rMax: number, keepClear: number) {
-  let s = seed
-  const r = () => ((s = (s * 16807) % 2147483647) / 2147483647)
-  const cs: { x: number; z: number; r: number }[] = []
-  for (let i = 0; i < count; i++) {
-    const cr = rMin + Math.pow(r(), 2.4) * (rMax - rMin)
-    const x = (r() - 0.5) * span, z = (r() - 0.5) * span
-    if (Math.hypot(x, z) < keepClear + cr) continue
-    cs.push({ x, z, r: cr })
-  }
-  return (x: number, z: number) => {
-    let h = 0
-    for (const c of cs) {
-      const d = Math.hypot(x - c.x, z - c.z) / c.r
-      if (d < 1) h -= c.r * 0.18 * (1 - d * d)
-      else if (d < 1.35) h += c.r * 0.05 * (1 - (d - 1) / 0.35)
-    }
-    return h + Math.sin(x * 0.013) * Math.cos(z * 0.011) * 1.4
-  }
-}
 
 function SitePatch({ kind, R, rad, n, height, repeat, fadeAlt }: { kind: 'pad' | 'moon' | 'mars' | 'ocean'; R: number; rad: number; n: number; height?: (x: number, z: number) => number; repeat: number; fadeAlt: number }) {
-  const site = live.frame?.site
-  const up = site?.up ?? [0, 1, 0]
-  const key = up.map((x) => x.toFixed(6)).join(',')
-  const geo = useMemo(() => capGeometry(up, R, rad, n, height), [key, R, rad, n]) // eslint-disable-line react-hooks/exhaustive-deps
-  const tex = useMemo(() => { const t = groundTexture(kind); t.repeat.set(repeat, repeat); return t }, [kind, repeat])
+  // the patch belongs to one kind of site: it takes that site's orientation when one first appears (kept mounted, so
+  // the environment does not have to remount when the frame moves between the pad and the recovery area)
+  const [up, setUp] = useState<V3 | null>(() => (live.frame?.site?.kind === kind ? live.frame.site.up : null))
+  const key = up ? up.map((x) => x.toFixed(6)).join(',') : ''
+  const geo = useMemo(() => (up ? cached(`cap:${kind}:${key}:${R}:${rad}:${n}`, () => capGeometry(up, R, rad, n, height)) : null), [key, R, rad, n]) // eslint-disable-line react-hooks/exhaustive-deps
+  const tex = groundTex(kind, repeat)
   const ref = useRef<THREE.Mesh>(null!)
   const mat = useMemo(() => new THREE.MeshStandardMaterial({
     map: tex, roughness: kind === 'ocean' ? 0.3 : 0.97, metalness: kind === 'ocean' ? 0.15 : 0, transparent: true, polygonOffset: true, polygonOffsetFactor: -2,
@@ -158,13 +179,17 @@ function SitePatch({ kind, R, rad, n, height, repeat, fadeAlt }: { kind: 'pad' |
   }), [tex, kind])
   useFrame(() => {
     const f = live.frame
-    if (!f?.site) return
-    ref.current.position.set(...rel(f.site.pos))
-    const op = Math.max(0, Math.min(1, 1 - (f.alt - fadeAlt) / fadeAlt))
+    const mine = !!f?.site && f.site.kind === kind && !f.site.pkg
+    if (mine && (!up || f!.site!.up.some((x, i) => Math.abs(x - up[i]) > 1e-6))) setUp(f!.site!.up)
+    if (!ref.current) return
+    if (!mine) { ref.current.visible = false; return }
+    ref.current.position.set(...rel(f!.site!.pos))
+    const op = Math.max(0, Math.min(1, 1 - (f!.alt - fadeAlt) / fadeAlt))
     mat.opacity = op
     ref.current.visible = op > 0.01
     if (kind === 'ocean') tex.offset.x = (live.wall * 0.002) % 1
   })
+  if (!geo) return null
   return <mesh ref={ref} geometry={geo.g} material={mat} receiveShadow renderOrder={1} />
 }
 
@@ -173,9 +198,9 @@ function PadApron() {
   const ref = useRef<THREE.Group>(null!)
   useFrame(() => {
     const f = live.frame
-    if (!f?.site) return
+    if (!f?.site || f.site.kind !== 'pad') { ref.current.visible = false; return }
     ref.current.position.set(...rel(f.site.pos))
-    ref.current.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...f.site.up))
+    ref.current.quaternion.setFromUnitVectors(_up, _v.set(...f.site.up))
     ref.current.visible = f.alt < 60000
   })
   return (
@@ -189,14 +214,6 @@ function PadApron() {
 /** the Moon around Tranquility Base: illustrative craters, cleared around the LM */
 const moonHeight = craterField(11, 700, 1400, 1.2, 28, 40)
 const moonFar = craterField(12, 260, 28000, 60, 900, 900)
-const marsHeight = (() => {
-  const f = craterField(23, 260, 5000, 1, 40, 30)
-  return (x: number, z: number) => {
-    const r = Math.hypot(x, z)
-    const eagle = r < 10 ? -2 * (1 - (r * r) / 100) : r < 13 ? 0.4 * (1 - (r - 10) / 3) : 0 // Eagle ~20 m across (PDS); depth illustrative
-    return f(x, z) * 0.35 + eagle
-  }
-})()
 
 function Sun() {
   const tex = useMemo(() => {
@@ -215,9 +232,9 @@ function Sun() {
     if (!f) return
     const b = f.bodies.find((x) => x.id === 'sun')
     if (b) { ref.current.position.set(...rel(b.pos)); ref.current.scale.setScalar(0.07) }
-    else { ref.current.position.copy(camera.position).add(new THREE.Vector3(...f.sun).multiplyScalar(8e4)); ref.current.scale.setScalar(0.045) }
+    else { ref.current.position.copy(camera.position).add(_v.set(...f.sun).multiplyScalar(8e4)); ref.current.scale.setScalar(0.045) }
   })
-  return <sprite ref={ref} renderOrder={-8}><spriteMaterial map={tex} sizeAttenuation={false} depthWrite={false} transparent blending={THREE.AdditiveBlending} /></sprite>
+  return <sprite ref={ref} renderOrder={-8}><spriteMaterial map={tex} sizeAttenuation={false} depthWrite={false} transparent fog={false} blending={THREE.AdditiveBlending} /></sprite>
 }
 
 function Light({ shadowSpan, intensity = 3.1, horizon = false }: { shadowSpan: number; intensity?: number; horizon?: boolean }) {
@@ -227,13 +244,14 @@ function Light({ shadowSpan, intensity = 3.1, horizon = false }: { shadowSpan: n
     if (!f) return
     // in an atmosphere the sunlight fades through the horizon (twilight); in space it is always on
     if (horizon) ref.current.intensity = intensity * live.day
-    ref.current.position.set(f.sun[0] * 400, f.sun[1] * 400, f.sun[2] * 400)
+    const sun = (horizon && live.sunOverride) || f.sun
+    ref.current.position.set(sun[0] * 400, sun[1] * 400, sun[2] * 400)
     ref.current.target.position.set(0, 0, 0)
     ref.current.target.updateMatrixWorld()
   })
   return (
     <>
-      <directionalLight ref={ref} intensity={intensity} color="#fff6ea" castShadow={shadowSpan > 0} shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.04}
+      <directionalLight ref={ref} intensity={intensity} color="#fff6ea" castShadow={shadowSpan > 0} shadow-mapSize={[quality.profile.shadowMap, quality.profile.shadowMap]} shadow-bias={-0.0004} shadow-normalBias={0.04}
         shadow-camera-left={-shadowSpan} shadow-camera-right={shadowSpan} shadow-camera-top={shadowSpan} shadow-camera-bottom={-shadowSpan} shadow-camera-near={1} shadow-camera-far={1200} />
     </>
   )
@@ -247,10 +265,10 @@ export function Environment({ env }: { env: string }) {
         <SkyDome zenith="#2f69c8" horizon="#a9c8ea" scaleH={8500} />
         <Globe id="earth" radius={R_EARTH} map="earth_day_2k.jpg" rough={0.85} />
         <Clouds />
-        <AtmosphereRim radius={R_EARTH} color="#6fa8ff" />
+        <AtmosphereRim id="earth" radius={R_EARTH} color="#6fa8ff" />
         <PlumeLight />
-        {live.frame?.site?.kind === 'pad' && <><SitePatch kind="pad" R={R_EARTH} rad={30000} n={96} repeat={6} fadeAlt={45000} /><PadApron /></>}
-        {live.frame?.site?.kind === 'ocean' && <SitePatch kind="ocean" R={R_EARTH} rad={40000} n={64} repeat={30} fadeAlt={60000} />}
+        <SitePatch kind="pad" R={R_EARTH} rad={30000} n={96} repeat={6} fadeAlt={45000} /><PadApron />
+        <SitePatch kind="ocean" R={R_EARTH} rad={40000} n={64} repeat={30} fadeAlt={60000} />
         <Sun />
         <Light shadowSpan={90} intensity={2.3} horizon />
         <Hemi sky="#9fc3ff" ground="#3a3a30" k={0.35} />
@@ -261,7 +279,7 @@ export function Environment({ env }: { env: string }) {
       <>
         <Stars />
         <Globe id="earth" radius={R_EARTH} map="earth_day_2k.jpg" rough={0.85} />
-        <AtmosphereRim radius={R_EARTH} color="#6fa8ff" />
+        <AtmosphereRim id="earth" radius={R_EARTH} color="#6fa8ff" />
         <Globe id="moon" radius={R_MOON} map="moon_albedo_2k.jpg" />
         <Sun />
         <Light shadowSpan={0} />
@@ -273,6 +291,8 @@ export function Environment({ env }: { env: string }) {
       <>
         <Stars />
         <Globe id="moon" radius={R_MOON} map="moon_albedo_2k.jpg" />
+        {/* the measured LROC / LOLA terrain where the site has it (marsSurface.tsx); the illustrative caps otherwise */}
+        <MarsSurface planet body="moon" />
         <SitePatch kind="moon" R={R_MOON + 0.5} rad={14000} n={180} height={moonFar} repeat={60} fadeAlt={40000} />
         <SitePatch kind="moon" R={R_MOON + 0.6} rad={700} n={260} height={moonHeight} repeat={14} fadeAlt={9000} />
         <Sun />
@@ -286,7 +306,8 @@ export function Environment({ env }: { env: string }) {
         <Stars />
         <SkyDome zenith="#b98a62" horizon="#d9b48c" scaleH={11000} />
         <Globe id="mars" radius={R_MARS} map="mars_albedo_2k.jpg" />
-        <AtmosphereRim radius={R_MARS} color="#e8a66c" />
+        <MarsSurface planet />
+        <AtmosphereRim id="mars" radius={R_MARS} color="#e8a66c" />
         <Sun />
         <Light shadowSpan={0} />
         <ambientLight intensity={0.08} />
@@ -298,6 +319,7 @@ export function Environment({ env }: { env: string }) {
         <Stars />
         <SkyDome zenith="#c9a07a" horizon="#e3c3a0" scaleH={11000} />
         <MarsLocal />
+        <MarsSurface planet={false} />
         <Sun />
         <Light shadowSpan={40} intensity={2.6} horizon />
         <Hemi sky="#e6c39e" ground="#5a3524" k={0.55} />
@@ -342,7 +364,7 @@ function PlumeLight() {
 
 /** flat local terrain around Eagle crater (the frame is local East-Up-South; the curvature over 5 km is ~4 m) */
 function MarsLocal() {
-  const geo = useMemo(() => {
+  const geo = cached('mars-local:far', () => {
     const n = 300, span = 5000
     const g = new THREE.PlaneGeometry(span, span, n, n)
     g.rotateX(-Math.PI / 2)
@@ -354,8 +376,8 @@ function MarsLocal() {
     }
     g.computeVertexNormals()
     return g
-  }, [])
-  const near = useMemo(() => {
+  })
+  const near = cached('mars-local:near', () => {
     const n = 200, span = 120
     const g = new THREE.PlaneGeometry(span, span, n, n)
     g.rotateX(-Math.PI / 2)
@@ -363,16 +385,62 @@ function MarsLocal() {
     for (let i = 0; i < p.count; i++) p.setY(i, marsHeight(p.getX(i), p.getZ(i)) + 0.02)
     g.computeVertexNormals()
     return g
-  }, [])
-  const tex = useMemo(() => { const t = groundTexture('mars'); t.repeat.set(60, 60); return t }, [])
-  const tex2 = useMemo(() => { const t = groundTexture('mars'); t.repeat.set(10, 10); return t }, [])
+  })
+  const tex = groundTex('mars', 60)
+  const tex2 = groundTex('mars', 10)
   const ref = useRef<THREE.Group>(null!)
-  useFrame(() => { if (live.frame) ref.current.position.set(...rel([0, 0, 0])) })
+  const far = useRef<THREE.Group>(null!)
+  const nearLocal = useRef<THREE.Mesh>(null!)
+  const patchRef = useRef<THREE.Mesh>(null!)
+  // the Eagle patch on the measured terrain: a disc in the package frame whose heights ARE oppGround (the surface the
+  // rover and the lander stand on); rebuilt when the terrain package loads. It used to sit at one height (the measured
+  // height at the landing point + 0.15 m) and the measured layer, higher elsewhere, covered it and the rover on it.
+  const [ver, setVer] = useState(0)
+  useEffect(() => onTerrain(() => setVer((v) => v + 1)), [])
+  const patch = useMemo(() => {
+    const L = OPP_LANDING_EN
+    if (!Number.isFinite(groundUp('victoria', L[0], L[1]))) return null
+    const nr = 64, na = 128, pos: number[] = [], uv: number[] = [], idx: number[] = []
+    for (let i = 0; i <= nr; i++) {
+      const r = EAGLE_PATCH_M * Math.pow(i / nr, 1.35) // denser near the crater
+      for (let j = 0; j < na; j++) {
+        const a = (j / na) * Math.PI * 2, e = L[0] + Math.cos(a) * r, n = L[1] + Math.sin(a) * r
+        pos.push(e, oppGround(e, n), -n)
+        uv.push(e / 10, n / 10)
+      }
+    }
+    for (let i = 0; i < nr; i++) for (let j = 0; j < na; j++) {
+      const a = i * na + j, b = i * na + ((j + 1) % na), c = (i + 1) * na + j, d = (i + 1) * na + ((j + 1) % na)
+      idx.push(a, c, b, b, c, d)
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+    g.setIndex(idx)
+    g.computeVertexNormals()
+    return g
+  }, [ver]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => patch?.dispose(), [patch])
+  useEffect(() => () => { surfaceHole.r.value = 0 }, [])
+  useFrame(() => {
+    const f = live.frame
+    if (!f) return
+    const pkg = f.site?.pkg
+    ref.current.position.set(...rel([0, 0, 0]))
+    far.current.visible = !pkg
+    nearLocal.current.visible = !pkg
+    if (patchRef.current) patchRef.current.visible = !!pkg
+    // the measured layers are opened under the patch (scene/marsSurface.tsx): the two never cover each other
+    if (pkg && patch) { surfaceHole.c.set(OPP_LANDING_EN[0], -OPP_LANDING_EN[1]); surfaceHole.r.value = EAGLE_HOLE_M } else surfaceHole.r.value = 0
+  })
   return (
     <group ref={ref}>
-      <mesh geometry={geo} receiveShadow><meshStandardMaterial map={tex} roughness={0.98} /></mesh>
-      <mesh geometry={near} receiveShadow castShadow><meshStandardMaterial map={tex2} roughness={0.98} /></mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -3, 0]}><ringGeometry args={[2400, 60000, 64]} /><meshStandardMaterial color="#8d5634" roughness={1} /></mesh>
+      <group ref={far}>
+        <mesh geometry={geo} receiveShadow><meshStandardMaterial map={tex} roughness={0.98} /></mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -3, 0]}><ringGeometry args={[2400, 60000, 64]} /><meshStandardMaterial color="#8d5634" roughness={1} /></mesh>
+      </group>
+      <mesh ref={nearLocal} geometry={near} receiveShadow castShadow><meshStandardMaterial map={tex2} roughness={0.98} polygonOffset polygonOffsetFactor={-2} /></mesh>
+      {patch && <mesh ref={patchRef} geometry={patch} receiveShadow castShadow><meshStandardMaterial map={tex2} roughness={0.98} /></mesh>}
     </group>
   )
 }
@@ -393,10 +461,8 @@ function Planets() {
       if (ref.current) ref.current.position.set(...rel(b.pos))
     }
     if (orbits.current) orbits.current.position.set(...rel([0, 0, 0]))
-    if (f.path) {
-      const pts = f.path.map((p) => new THREE.Vector3(...rel(p)))
-      lineGeo.setFromPoints(pts)
-    }
+    pathLine.visible = !!f.path
+    if (f.path) writePath(pathLine, f.path)
   })
   return (
     <>
@@ -422,14 +488,18 @@ function OrbitRing({ name, days, color }: { name: 'earth' | 'mars'; days: number
   return <primitive object={obj} />
 }
 
-/** the Earth–Moon path drawn in the cislunar view */
+/**
+ * The Earth–Moon path drawn in the cislunar view. Kept mounted for the whole replay (it shows itself only while the
+ * frame is in cislunar space): remounting it on every visit leaked a GPU buffer each time (Milestone 5).
+ */
 export function PathLine() {
   const obj = useMemo(() => new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#9ff3ff', transparent: true, opacity: 0.6 })), [])
+  useEffect(() => () => { obj.geometry.dispose(); (obj.material as THREE.Material).dispose() }, [obj])
   useFrame(() => {
     const f = live.frame
-    obj.visible = !!f?.path
-    if (!f?.path) return
-    obj.geometry.setFromPoints(f.path.map((p) => new THREE.Vector3(...rel(p))))
+    obj.visible = !!f?.path && f.env === 'cislunar'
+    if (!obj.visible) return
+    writePath(obj, f!.path!)
   })
   return <primitive object={obj} />
 }

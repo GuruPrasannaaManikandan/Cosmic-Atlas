@@ -1,0 +1,72 @@
+[
+ [
+  "main-belt population loaded from the JPL sample",
+  true,
+  "10321 asteroids"
+ ],
+ [
+  "overview: the belt is drawn",
+  true,
+  "4936 px"
+ ],
+ [
+  "overview: under 15% of the belt pixels fall inside Mars\u2019s on-screen distance (no disc over the inner planets)",
+  true,
+  "5.7% (Mars at 27 px)"
+ ],
+ [
+  "drawn from every viewing angle (10\u201390\u00b0 above the ecliptic, moved in sequence)",
+  true,
+  "{\"10\": 18459, \"30\": 22604, \"50\": 23113, \"70\": 23392, \"90\": 23560}"
+ ],
+ [
+  "top-down 13 AU: calibration (Mars on screen = its true distance)",
+  true,
+  "Mars 1.60 AU on screen vs 1.61 AU true"
+ ],
+ [
+  "top-down 13 AU: belt between Mars and Jupiter (1st\u201399th percentile)",
+  true,
+  "belt 1.88 / 2.11 / 2.87 / 3.56 / 3.79 AU (p1/p5/p50/p95/p99); Mars 1.61, Jupiter 5.32"
+ ],
+ [
+  "top-down 13 AU: nothing near Mercury, Venus or Earth",
+  true,
+  "0 of 23560 px within 1.15 \u00d7 Earth\u2019s distance"
+ ],
+ [
+  "top-down 30 AU: calibration (Mars on screen = its true distance)",
+  true,
+  "Mars 1.60 AU on screen vs 1.61 AU true"
+ ],
+ [
+  "top-down 30 AU: belt between Mars and Jupiter (1st\u201399th percentile)",
+  true,
+  "belt 1.84 / 2.04 / 2.83 / 3.53 / 3.73 AU (p1/p5/p50/p95/p99); Mars 1.61, Jupiter 5.32"
+ ],
+ [
+  "top-down 30 AU: nothing near Mercury, Venus or Earth",
+  true,
+  "0 of 12064 px within 1.15 \u00d7 Earth\u2019s distance"
+ ],
+ [
+  "asteroids move along their orbits as time runs",
+  true,
+  "max position change 1.137 AU"
+ ],
+ [
+  "after animation the belt is still between Mars and Jupiter",
+  true,
+  "p1 1.88, p99 3.80 AU; Mars 1.66, Jupiter 5.35"
+ ],
+ [
+  "labels are DOM overlays above the 3-D belt",
+  true,
+  "label layer z-index auto"
+ ],
+ [
+  "no console errors",
+  true,
+  "[]"
+ ]
+]

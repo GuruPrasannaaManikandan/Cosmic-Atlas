@@ -20,8 +20,12 @@ export function get(s: string): number {
   return neg ? -v : v
 }
 
-const ev = (id: string, t: string, title: string, text: string, kind: MissionEvent['kind'], extra: Partial<MissionEvent> = {}): MissionEvent => ({
-  id, t: get(t), basis: 'sourced', title, text, kind, sources: [SP], ...extra,
+// every time is the GET string exactly as SP-4029 prints it (published); its precision is read from the value
+// (records.ts getPrecision): hundredths when non-zero, else seconds, else minutes (crew activities)
+/** crew released from quarantine: SP-4029 gives the date only (10 Aug 1969); placed at 00:00 UTC that day, shown as a date */
+const RELEASE_GET = (Date.UTC(1969, 7, 10) - Date.UTC(1969, 6, 16, 13, 32, 0)) / 1000
+const ev = (id: string, t: string | number, title: string, text: string, kind: MissionEvent['kind'], extra: Partial<MissionEvent> = {}): MissionEvent => ({
+  id, t: typeof t === 'number' ? t : get(t), basis: 'sourced', title, text, kind, sources: [SP], published: typeof t === 'string' ? t : undefined, standard: 'GET', record: 'mission-record', ...extra,
 })
 
 // ─────────────────────────────────────────────────────────── events (SP-4029 Apollo 11 timeline, verbatim times)
@@ -43,13 +47,13 @@ const EVENTS: MissionEvent[] = [
   ev('sii-interstage', '000:03:12.30', 'S-II aft interstage jettisoned', 'The ring between the stages falls away.', 'jettison', { cue: 'pyro' }),
   ev('les-jett', '000:03:17.90', 'Launch escape tower jettisoned', 'The launch escape system is no longer needed and is jettisoned with its boost cover.', 'jettison', { cue: 'pyro' }),
   ev('sii-ceco', '000:07:40.62', 'S-II centre engine cutoff', 'The centre J-2 engine shuts down at 97.3 n mi altitude.', 'cutoff'),
-  ev('sic-impact', '000:09:03.70', 'S-IC impact', 'The first stage hits the Atlantic at 30.212°N 74.038°W, 357.1 n mi from the launch site (theoretical impact time).', 'end'),
+  ev('sic-impact', '000:09:03.70', 'S-IC impact', 'The first stage hits the Atlantic at 30.212°N 74.038°W, 357.1 n mi from the launch site (theoretical impact time).', 'end', { location: 'Atlantic Ocean, 30.212°N 74.038°W', vehicle: 'S-IC first stage (spent)' }),
   ev('sii-oeco', '000:09:08.22', 'S-II outboard engine cutoff', 'Second-stage shutdown at 101.1 n mi altitude.', 'cutoff'),
   ev('sii-sep', '000:09:09.00', 'S-II/S-IVB separation', 'The second stage separates (commanded time).', 'staging', { cue: 'staging' }),
   ev('sivb-ign1', '000:09:12.20', 'S-IVB first burn ignition', 'The single J-2 engine of the third stage ignites.', 'ignition', { cue: 'ignition' }),
   ev('sivb-cut1', '000:11:39.33', 'S-IVB first burn cutoff', 'Third-stage shutdown; deviations from the planned trajectory were only −0.6 ft/s and −0.1 n mi.', 'cutoff'),
   ev('eoi', '000:11:49.33', 'Earth orbit insertion', 'Parking orbit 100.4 × 98.9 n mi, inclination 32.521°, period 88.18 min.', 'orbit'),
-  ev('sii-impact', '000:20:13.70', 'S-II impact', 'The second stage hits the Atlantic at 31.535°N 34.844°W, 2,371.8 n mi from the launch site (theoretical).', 'end'),
+  ev('sii-impact', '000:20:13.70', 'S-II impact', 'The second stage hits the Atlantic at 31.535°N 34.844°W, 2,371.8 n mi from the launch site (theoretical).', 'end', { location: 'Atlantic Ocean, 31.535°N 34.844°W', vehicle: 'S-II second stage (spent)' }),
   ev('tli-ign', '002:44:16.20', 'Translunar injection ignition', 'Second S-IVB burn: the J-2 restarts to send Apollo 11 to the Moon.', 'ignition', { cue: 'ignition' }),
   ev('tli-cut', '002:50:03.03', 'Translunar injection cutoff', 'Burn of 346.83 s, +10,008.1 ft/s; peak acceleration 1.45 g.', 'cutoff'),
   ev('tli', '002:50:13.03', 'Translunar injection', 'On the way to the Moon at 35,545.6 ft/s, 180.6 n mi above Earth.', 'orbit'),
@@ -57,7 +61,7 @@ const EVENTS: MissionEvent[] = [
   ev('docking', '003:24:03.70', 'CSM docked with the LM', 'After turning around (transposition), Columbia docks with the lunar module still on the S-IVB.', 'docking', { cue: 'pyro' }),
   ev('ejection', '004:17:03.00', 'CSM/LM ejected from the S-IVB', 'The docked spacecraft pull the lunar module out of the adapter.', 'separation', { cue: 'pyro' }),
   ev('evasive', '004:40:01.72', 'Evasive maneuver from the S-IVB', 'A 2.93 s burn moves the spacecraft away from the spent stage.', 'burn'),
-  ev('slingshot', '005:37:47.60', 'S-IVB lunar slingshot maneuver', 'The S-IVB fires its auxiliary propulsion to send itself past the Moon.', 'burn'),
+  ev('slingshot', '005:37:47.60', 'S-IVB lunar slingshot maneuver', 'The S-IVB fires its auxiliary propulsion to send itself past the Moon.', 'burn', { vehicle: 'S-IVB (spent, auxiliary propulsion)' }),
   ev('mcc1', '026:44:58.64', 'Midcourse correction', 'The only translunar correction: 3.13 s, 20.9 ft/s, 109,475 n mi from Earth.', 'burn'),
   ev('lm-inspect', '055:30:00.00', 'First LM inspection', 'Armstrong and Aldrin enter the LM for its initial inspection.', 'comms'),
   ev('equigravisphere', '061:39:55.00', 'Equigravisphere', 'The point where the Moon\'s gravity begins to dominate the Earth\'s.', 'coast'),
@@ -98,21 +102,59 @@ const EVENTS: MissionEvent[] = [
   ev('tv-final', '177:32:00.00', 'Final TV broadcast', 'The 12.5-minute broadcast: each crew member thanks the people who made the mission possible.', 'comms'),
   ev('cmsm-sep', '194:49:12.70', 'CM/SM separation', 'The service module is jettisoned; the command module continues alone toward the atmosphere.', 'separation', { cue: 'pyro' }),
   ev('entry', '195:03:05.70', 'Entry', 'Columbia reaches the atmosphere (400,000 ft) at 36,194.4 ft/s on an automatic entry profile.', 'entry'),
+  ev('visual-contact', '195:07:00.00', 'Aircraft sights the command module', 'Visual contact with the CM is established by recovery aircraft.', 'comms', { vehicle: 'Command Module Columbia; recovery aircraft' }),
+  ev('radar-contact', '195:08:00.00', 'Recovery ship radar contact', 'The recovery ship makes radar contact with the command module.', 'comms', { vehicle: 'Command Module Columbia; USS Hornet', cue: 'beep' }),
   ev('drogue', '195:12:06.90', 'Drogue parachute deployed', 'The drogue parachute deploys to steady and slow the command module.', 'parachute', { cue: 'chute' }),
   ev('mains', '195:13:30.00', 'Main parachutes', 'The three main parachutes open (deployment time not listed in the Apollo 11 timeline).', 'parachute', {
-    basis: 'sequence', cue: 'chute', timeNote: 'SP-4029 lists no time for the Apollo 11 main-parachute deployment; it is placed between the drogue (195:12:06.9) and splashdown (195:18:35). Three mains: SP-4029, Apollo 15 recovery text.',
+    basis: 'sequence', record: 'sequence', published: undefined, cue: 'chute', timeNote: 'SP-4029 lists no time for the Apollo 11 main-parachute deployment; it is placed between the drogue (195:12:06.9) and splashdown (195:18:35). Three mains: SP-4029, Apollo 15 recovery text.',
   }),
+  ev('vhf', '195:14:00.00', 'Voice and beacon contact', 'VHF voice contact and recovery-beacon contact are established with the recovery forces.', 'comms', { cue: 'beep' }),
   ev('splashdown', '195:18:35.00', 'Splashdown', 'Pacific Ocean, 16:50:35 GMT 24 July, 13.30°N 169.15°W — 13 n mi from USS Hornet. The CM settles apex-down.', 'splashdown', { cue: 'splash', sources: [SP, 'nssdca-a11-csm'] }),
   ev('apex-up', '195:26:15.00', 'CM upright', 'Flotation bags return the command module to the apex-up position.', 'splashdown'),
   ev('collar', '195:32:00.00', 'Flotation collar inflated', 'Recovery swimmers inflate the flotation collar around Columbia.', 'end'),
+  ev('hatch', '195:49:00.00', 'Hatch opened', 'The command module hatch is opened for the crew to get out.', 'deploy'),
+  ev('crew-egress', '195:57:00.00', 'Crew egress', 'Armstrong, Aldrin and Collins leave Columbia.', 'end'),
+  ev('crew-aboard', '196:21:00.00', 'Crew aboard USS Hornet', 'The crew is aboard the recovery ship, about an hour after splashdown.', 'end', { location: 'USS Hornet, Pacific Ocean', vehicle: 'USS Hornet' }),
+  ev('mqf', '196:26:00.00', 'Into the mobile quarantine facility', 'The crew enters the mobile quarantine facility on Hornet, isolated in case they carried lunar organisms.', 'end', { location: 'USS Hornet, Pacific Ocean', vehicle: 'Mobile quarantine facility' }),
+  ev('cm-lifted', '198:18:00.00', 'Columbia lifted aboard', 'The command module is lifted from the water onto the ship.', 'end', { location: 'USS Hornet, Pacific Ocean', vehicle: 'Command Module Columbia' }),
+  ev('samples-out', '200:28:00.00', 'Sample containers out of the CM', 'The two sample return containers are removed from the command module.', 'discovery', { location: 'USS Hornet, Pacific Ocean', vehicle: 'Sample return containers 1 and 2' }),
+  ev('samples-houston', '225:41:00.00', 'Lunar samples in Houston', 'Container 1, film and biological samples arrive in Houston.', 'discovery', { location: 'Houston, Texas', vehicle: 'Sample return container 1' }),
+  ev('mqf-houston', '280:28:00.00', 'Quarantine facility arrives in Houston', 'The mobile quarantine facility, with the crew inside, arrives in Houston.', 'end', { location: 'Houston, Texas', vehicle: 'Mobile quarantine facility' }),
+  ev('lrl', '284:28:00.00', 'Crew in the Lunar Receiving Laboratory', 'The flight crew moves into the Lunar Receiving Laboratory to finish the quarantine.', 'end', { location: 'Lunar Receiving Laboratory, Houston', vehicle: 'Lunar Receiving Laboratory' }),
+  ev('released', RELEASE_GET, 'Crew released from quarantine', 'The Apollo 11 crew is released from quarantine — the end of the mission record in Apollo by the Numbers.', 'end', {
+    published: '10 Aug 1969', precision: 'day', standard: 'UTC', location: 'Lunar Receiving Laboratory, Houston', vehicle: 'Lunar Receiving Laboratory',
+  }),
 ]
 
 // ─────────────────────────────────────────────────────────── phases
+/** where each phase happens and what is flying (SP-4029 designations: Saturn V SA-506, CSM-107 Columbia, LM-5 Eagle) */
+const WHERE: Record<string, [string, string]> = {
+  count: ['Launch Complex 39, Pad A, Kennedy Space Center, Florida', 'Saturn V SA-506 with CSM-107 Columbia and LM-5 Eagle'],
+  sic: ['Ascent from Florida over the Atlantic', 'Saturn V: S-IC first stage (five F-1 engines)'],
+  sii: ['Ascent over the Atlantic', 'Saturn V: S-II second stage (five J-2 engines)'],
+  sivb: ['Ascent to Earth orbit', 'Saturn V: S-IVB third stage (one J-2), first burn'],
+  epo: ['Earth parking orbit, 100.4 × 98.9 n mi', 'S-IVB with the Apollo spacecraft'],
+  tli: ['Earth orbit → translunar trajectory', 'S-IVB second burn'],
+  td: ['Translunar trajectory, near Earth', 'CSM Columbia, LM Eagle, S-IVB'],
+  'coast-out': ['Translunar coast', 'CSM Columbia docked with LM Eagle'],
+  loi: ['Lunar orbit insertion', 'CSM/LM (service propulsion engine)'],
+  'lunar-orbit': ['Lunar orbit', 'CSM Columbia and LM Eagle'],
+  descent: ['Over Mare Tranquilitatis', 'LM Eagle (descent engine)'],
+  surface: ['Tranquility Base, Mare Tranquilitatis', 'LM Eagle; Armstrong and Aldrin on the surface'],
+  ascent: ['Lunar orbit', 'LM Eagle ascent stage and CSM Columbia'],
+  tei: ['Lunar orbit → transearth trajectory', 'CSM Columbia (service propulsion engine)'],
+  'coast-home': ['Transearth coast', 'CSM Columbia'],
+  entry: ['Earth\'s atmosphere over the Pacific', 'Command Module Columbia'],
+  recovery: ['Pacific Ocean, 13.30°N 169.15°W', 'Command Module Columbia; recovery ship USS Hornet'],
+  quarantine: ['USS Hornet, then Houston (Lunar Receiving Laboratory)', 'Mobile quarantine facility; the crew and the lunar samples'],
+}
 const P = (id: string, t0: string | number, t1: string | number, env: Phase['env'], title: string, summary: string): Phase => ({
-  id, t0: typeof t0 === 'number' ? t0 : get(t0), t1: typeof t1 === 'number' ? t1 : get(t1), env, title, summary,
+  id, t0: typeof t0 === 'number' ? t0 : get(t0), t1: typeof t1 === 'number' ? t1 : get(t1), env, title, summary, location: WHERE[id]?.[0], vehicle: WHERE[id]?.[1],
 })
 const START = -12
-const END = get('195:33:00.00')
+/** the end of the replay: the day the crew was released from quarantine (SP-4029) */
+const END = RELEASE_GET + 3600
+const QUARANTINE = get('196:31:00.00')
 const PHASES: Phase[] = [
   P('count', START, '000:00:00.63', 'pad', 'Terminal count', 'Launch Complex 39A, Kennedy Space Center · 16 July 1969'),
   P('sic', '000:00:00.63', '000:02:42.30', 'pad', 'First stage — S-IC', 'Five F-1 engines, 7.6 million lbf of thrust'),
@@ -130,7 +172,8 @@ const PHASES: Phase[] = [
   P('tei', '130:09:31.20', '135:26:13.69', 'moon-near', 'Transearth injection', 'Leaving lunar orbit'),
   P('coast-home', '135:26:13.69', '194:49:12.70', 'cislunar', 'Transearth coast', 'Two and a half days home'),
   P('entry', '194:49:12.70', '195:12:06.90', 'earth-entry', 'Entry', 'Heat shield first at 36,194 ft/s'),
-  P('recovery', '195:12:06.90', END, 'ocean', 'Parachutes and splashdown', 'Pacific Ocean, recovery ship USS Hornet'),
+  P('recovery', '195:12:06.90', QUARANTINE, 'ocean', 'Parachutes, splashdown and recovery', 'Pacific Ocean, recovery ship USS Hornet'),
+  { ...P('quarantine', QUARANTINE, END, 'earth-near', 'Quarantine and the samples', 'The mobile quarantine facility, Houston and the Lunar Receiving Laboratory'), told: true },
 ]
 
 // ─────────────────────────────────────────────────────────── pacing (MET span → seconds of playback at 1×)
@@ -165,7 +208,10 @@ const SEGMENTS: Segment[] = [
   S('194:48:30', '195:04:00', 14), // SM jettison, entry interface
   S('195:04:00', '195:12:20', 22), // entry
   S('195:12:20', '195:18:45', 26), // parachutes, splashdown
-  S('195:18:45', END, 16),
+  S('195:18:45', '195:33:00', 16), // apex-up, flotation collar
+  S('195:33:00', '196:31:00', 16), // hatch, egress, aboard Hornet, into quarantine
+  S('196:31:00', '200:30:00', 7), S('200:30:00', '225:45:00', 6), S('225:45:00', '280:30:00', 6), S('280:30:00', '284:30:00', 6),
+  S('284:30:00', RELEASE_GET, 7), S(RELEASE_GET, END, 5), // the record's last entry: release from quarantine
 ]
 
 // ─────────────────────────────────────────────────────────── published telemetry
@@ -245,6 +291,7 @@ const SHOTS: ShotCue[] = [
   C('195:12:00', 'side', 90, -8, 220, 42, 'Parachutes'),
   C('195:17:20', 'side', 120, 2, 200, 42),
   C('195:18:30', 'side', 45, 6, 0, 42, 'Splashdown'),
+  C('196:31:30', 'top', 1.6e7, 70, 170, 40, 'Quarantine'), // Earth from high above the recovery point
 ]
 
 export const APOLLO_11: MissionScript = {
@@ -268,11 +315,17 @@ export const APOLLO_11: MissionScript = {
     'Lunar orbit geometry, the descent ground track and the launch site surroundings are illustrative; the measured LROC terrain of Tranquility Base is in the Explore view.',
     'Lunar surface around the LM is a procedural regolith; LM, EASEP and retroreflector positions follow NSSDCA (EASEP ~17 m south of the LM, LRRR ~5 m NNW of EASEP).',
     'Entry corridor, the drogue/main parachute shapes and the ocean are illustrative; the entry and splashdown times, the entry speed and the splashdown point are published.',
+    'After the crew enters quarantine the replay shows Earth from space with a marker at the recovery point; the quarantine, the samples and Houston are told from the record, not reconstructed, and the lighting there is illustrative.',
     'Sound is synthesised sound design, not archival audio.',
+  ],
+  jumps: [
+    { label: 'Launch', event: 'liftoff' }, { label: 'Earth orbit', event: 'eoi' }, { label: 'Departure (TLI)', event: 'tli-ign' }, { label: 'Lunar orbit', event: 'loi-ign' },
+    { label: 'Landing', event: 'landing' }, { label: 'Moonwalk', event: 'first-step' }, { label: 'Science', event: 'pse' }, { label: 'Return', event: 'tei-ign' },
+    { label: 'Splashdown', event: 'splashdown' }, { label: 'Conclusion', event: 'released' },
   ],
   conclusion: {
     title: 'Mission complete',
-    text: 'Apollo 11 ended with splashdown 195 h 18 min 35 s after launch. The crew went into quarantine until 10 August 1969. On the Moon they left the LM descent stage, the seismometer (it stopped answering commands on 27 August 1969) and the passive laser retroreflector.',
+    text: 'Apollo 11 splashed down 195 h 18 min 35 s after launch, 13 n mi from USS Hornet. The crew was aboard Hornet about an hour later and went straight into the mobile quarantine facility; it reached Houston on 28 July, and the crew was released from quarantine on 10 August 1969. On the Moon they left the LM descent stage, the seismometer (it stopped answering commands on 27 August 1969) and the passive laser retroreflector.',
     sources: [SP, 'nssdca-a11-lm'],
   },
 }

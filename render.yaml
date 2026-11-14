@@ -1,15 +1,15 @@
-# COSMIC ATLAS on Render (Blueprint). Dashboard: New > Blueprint > pick this repo > Apply.
+# Abandoned But Not Forgotten on Render (Blueprint). Dashboard: New > Blueprint > pick this repo > Apply.
 #
-#   Browser --HTTPS--> cosmic-atlas (Static Site, CDN)  /          -> Vite build (dist/)
+#   Browser --HTTPS--> abandoned-but-not-forgotten (Static Site, CDN)  /          -> Vite build (dist/)
 #                                                        /api/*     -> rewrite to the API service (same origin for the browser)
-#                      cosmic-atlas-api (Docker web service, free)  -> FastAPI (backend/Dockerfile)
+#                      abandoned-but-not-forgotten-api (Docker web service, free)  -> FastAPI (backend/Dockerfile)
 #
 # Free-plan limits (accepted): the API spins down after 15 min idle (~1 min cold start) and its filesystem is
 # ephemeral, so uploaded datasets / mapping profiles / catalogue cache are lost on restart, redeploy or spin-down.
 # To keep them, move the API to a paid plan and add a disk mounted at /data (see DEPLOYMENT.md).
 services:
   - type: web
-    name: cosmic-atlas-api
+    name: abandoned-but-not-forgotten-api
     runtime: docker
     plan: free
     region: singapore
@@ -25,7 +25,7 @@ services:
         value: info
       # Only used if the frontend ever calls the API cross-origin (VITE_API_BASE fallback). Exact origins, never "*".
       - key: ATLAS_CORS_ORIGINS
-        value: https://cosmic-atlas-jk2e.onrender.com
+        value: https://abandoned-but-not-forgotten.onrender.com
       # Optional secret: LLM suggestions for unmapped dataset columns. Leave empty to disable.
       - key: ANTHROPIC_API_KEY
         sync: false
@@ -33,7 +33,7 @@ services:
         value: claude-haiku-5-5
 
   - type: web
-    name: cosmic-atlas
+    name: abandoned-but-not-forgotten
     runtime: static
     rootDir: frontend
     buildCommand: npm ci --no-audit --no-fund && npm run build
@@ -48,7 +48,7 @@ services:
     routes:
       - type: rewrite
         source: /api/*
-        destination: https://cosmic-atlas-api.onrender.com/api/*
+        destination: https://abandoned-but-not-forgotten-api.onrender.com/api/*
       - type: rewrite
         source: /*
         destination: /index.html
@@ -66,5 +66,12 @@ services:
         name: Cache-Control
         value: no-cache
       - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=86400
+      # the Unity Mars player (~100 MB, cache-busted per build by build-info.json) and the Mars terrain packages
+      - path: /unity/*
+        name: Cache-Control
+        value: public, max-age=604800
+      - path: /mars-sites/*
         name: Cache-Control
         value: public, max-age=86400

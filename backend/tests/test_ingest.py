@@ -8,7 +8,7 @@ import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 os.environ["ATLAS_DB"] = os.path.join(os.path.dirname(__file__), "test.sqlite3")
 
-from app.connectors.live import ConnectorError, parse_horizons_vector, parse_simbad_tap  # noqa: E402
+from app.connectors.live import ConnectorError, parse_horizons_vector  # noqa: E402
 from app.ingest import mapping as mp  # noqa: E402
 from app.ingest.normalize import normalize_rows, resolve_identity  # noqa: E402
 from app.ingest.parsers import UnsupportedFormat, parse  # noqa: E402
@@ -113,15 +113,6 @@ def test_formats_and_errors():
 
 
 def test_connector_parsers_offline():
-    ok = {"metadata": [{"name": n} for n in ("main_id", "ra", "dec", "otype", "plx_value", "rvz_redshift")], "data": [["* alf Ori", 88.79, 7.4, "RedSG", 6.55, 0.00007]]}
-    d = parse_simbad_tap(ok, "Betelgeuse")
-    assert d["distance_ly"] == pytest.approx(1000 / 6.55 * 3.26156, rel=1e-3)
-    with pytest.raises(ConnectorError):
-        parse_simbad_tap({"metadata": [], "data": []}, "x")
-    with pytest.raises(ConnectorError):
-        parse_simbad_tap({"metadata": [{"name": "ra"}, {"name": "dec"}], "data": [[999, 5]]}, "x")
-    blue = parse_simbad_tap({"metadata": [{"name": n} for n in ("main_id", "ra", "dec", "plx_value", "rvz_redshift")], "data": [["M 31", 10.68, 41.27, None, -0.001]]}, "M31")
-    assert blue["distance_ly"] is None  # no distance -> not placeable
     res = {"result": "x\n$$SOE\n2461000.5, A.D. 2026-Oct-17 00:00:00.0000, 1.0, 2.0, 3.0,\n$$EOE\n"}
     assert parse_horizons_vector(res) == [1.0, 2.0, 3.0]
     with pytest.raises(ConnectorError):

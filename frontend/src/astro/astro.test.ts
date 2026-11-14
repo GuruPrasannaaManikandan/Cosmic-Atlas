@@ -17,9 +17,8 @@ describe('coordinates', () => {
     expect(Math.min(l, 360 - l)).toBeLessThan(0.1)
     expect(Math.abs(b)).toBeLessThan(0.1)
   })
-  it('places Andromeda ~2.5 Mly from the Sun', () => {
-    const p = positionOf(BY_ID.andromeda, 0)
-    expect(len(sub(p, SUN_POS)) / 1e6).toBeCloseTo(2.537, 3)
+  it('places the Sun ~26,700 ly from the Galactic Centre (the opening cinematic starts from this frame)', () => {
+    expect(len(positionOf(BY_ID.sun, 0)) / 1000).toBeCloseTo(26.673, 1)
   })
   it('round-trips axis mapping', () => {
     expect(fromThree(toThree([1, 2, 3]))).toEqual([1, 2, 3])
@@ -87,42 +86,44 @@ describe('catalogue', () => {
   it('every tour target exists and has a position', () => {
     for (const s of TOUR) { expect(BY_ID[s.target]).toBeTruthy(); expect(positionOf(BY_ID[s.target], 0).every(Number.isFinite)).toBe(true) }
   })
-  it('tour order matches the specification', () => {
-    const t = TOUR.map((s) => s.target)
-    const order = ['laniakea', 'coma', 'virgo', 'local-sheet', 'local-group', 'andromeda', 'm33', 'milky-way', 'orion-arm', 'carina', 'alnitak', 'alnilam', 'mintaka', 'betelgeuse', 'pleiades', 'aldebaran', 'sun', 'jupiter', 'saturn', 'mercury', 'venus', 'earth']
-    const filtered = t.filter((x) => order.includes(x))
-    // Mars is an extra educational stop; everything else is in spec order
-    expect(filtered).toEqual(order)
+  it('the Solar System tour visits the Sun, the planets in order of distance, and the Moon after Earth', () => {
+    expect(TOUR.map((s) => s.target)).toEqual(['sun', 'mercury', 'venus', 'earth', 'moon', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'])
   })
   it('search by alias and catalogue id', () => {
-    expect(searchObjects('M31')[0].id).toBe('andromeda')
-    expect(searchObjects('NGC 224')[0].id).toBe('andromeda')
-    expect(searchObjects('abell1656')[0].id).toBe('coma')
+    expect(searchObjects('Sol')[0].id).toBe('sun')
+    expect(searchObjects('saturn')[0].id).toBe('saturn')
     expect(searchObjects('zzzz')).toEqual([])
+  })
+  it('contains no deep-sky destinations (the navigable scope is the Solar System)', () => {
+    for (const id of ['laniakea', 'coma', 'virgo', 'local-group', 'andromeda', 'm33', 'betelgeuse', 'pleiades', 'carina', 'aldebaran']) expect(BY_ID[id]).toBeUndefined()
+    const deep = OBJECTS.filter((o) => ['supercluster', 'cluster', 'group', 'sheet', 'nebula', 'star-cluster'].includes(o.category))
+    expect(deep).toEqual([])
+    // the Milky Way and the Orion Spur remain only as the opening cinematic's context
+    expect(BY_ID['milky-way']).toBeTruthy()
   })
   it('separates physical parents, structure membership and proximity', () => {
     expect(BY_ID.earth.parents).toEqual(['sun'])
-    expect(BY_ID.andromeda.memberOf).toContain('local-group')
-    expect(BY_ID.virgo.parents).toEqual([])
+    expect(BY_ID.moon.memberOf).toContain('earth')
+    expect(BY_ID.sun.memberOf).toContain('milky-way')
     expect(OBJECTS.every((o) => Array.isArray(o.nearby))).toBe(true)
   })
   it('does not invent distances for schematic markers', () => {
-    expect(BY_ID.laniakea.distance).toBeUndefined()
-    expect(BY_ID.laniakea.schematic).toBe(true)
+    expect(BY_ID['orion-arm'].distance).toBeUndefined()
+    expect(BY_ID['orion-arm'].schematic).toBe(true)
   })
 })
 
 describe('navigation & guided tour', () => {
   it('flyTo moves the camera toward the target and ends following it', () => {
-    nav.pos = [1e9, 0, 0]
-    flyTo('virgo', 0)
-    const d0 = len(sub(nav.pos, positionOf(BY_ID.virgo, 0)))
+    nav.pos = [0, 150000, 0] // the opening cinematic's Milky Way overview
+    flyTo('sun', 0)
+    const d0 = len(sub(nav.pos, positionOf(BY_ID.sun, 0)))
     for (let i = 0; i < 400; i++) stepNavigation(0.05, 0, idle)
-    const d1 = len(sub(nav.pos, positionOf(BY_ID.virgo, 0)))
-    expect(d1).toBeLessThan(d0 / 10)
-    expect(d1).toBeCloseTo(BY_ID.virgo.viewDistanceLy, -3)
+    const d1 = len(sub(nav.pos, positionOf(BY_ID.sun, 0)))
+    expect(d1).toBeLessThan(d0 / 1e6)
+    expect(d1).toBeCloseTo(BY_ID.sun.viewDistanceLy, 6)
     expect(nav.flight).toBeNull()
-    expect(nav.followId).toBe('virgo')
+    expect(nav.followId).toBe('sun')
   })
   it('user input interrupts a flight and the tour can be resumed', () => {
     const s = useStore.getState()

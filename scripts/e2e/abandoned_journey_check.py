@@ -92,7 +92,8 @@ async def mars_journey(page, base: str, out: Path):
     # M3: the expedition flight itself lands and deploys the rover; Unity opens at the rover (no separate camera drop)
     st = await page.evaluate("window.__expedition.state()")
     check("M05 the expedition landed and deployed the rover before the surface opened", st["stage"] in ("arrival", "idle"), st)
-    ok = await wait_for(page, f"{POSE} && {POSE}.mode === 'Explore' && !window.__surface.state().intro", 30)
+    # the arrival is ~32 s: descent, an establishing view at touchdown, the ramp, the drive-out and the close-up of THEIA
+    ok = await wait_for(page, f"{POSE} && {POSE}.mode === 'Explore' && !window.__surface.state().intro", 60)
     check("M06 arrival ends in exploration", ok)
     await asyncio.sleep(1.5)
     await shot(page, out, "m06_mars_surface_explore")
@@ -169,15 +170,18 @@ async def mars_journey(page, base: str, out: Path):
     pm = await page.evaluate(POSE)
     check("M10 Unity switches to the inspection camera", pm["mode"] == "Inspect", pm["mode"])
     await shot(page, out, "m08_record_overview")
+    # 05-MARS: E opens the compact card; the full record (tabs) opens on demand
+    await page.click("[data-testid=mctx-details]")
+    await wait_for(page, "!!document.querySelector('.mars-root aside.discovery')", 5)
     for tab, name in (("Historical Story", "m09_record_story"), ("Technical Specifications", "m10_record_specifications"), ("Mission Timeline", "m12_record_timeline")):
         await page.get_by_role("tab", name=tab).click()
         await asyncio.sleep(0.8)
         await shot(page, out, name)
     await page.get_by_role("tab", name="Engineering Inspection").click()
-    await page.get_by_role("button", name="Solar array", exact=True).click()
+    await page.get_by_role("button", name="Solar array", exact=True).first.click()
     await asyncio.sleep(2.0)
     await shot(page, out, "m11_inspect_solar_array_highlight")
-    await page.get_by_role("button", name="Rocker-bogie suspension and wheels").click()
+    await page.get_by_role("button", name="Rocker-bogie suspension and wheels").first.click()
     await asyncio.sleep(2.0)
     await shot(page, out, "m11b_inspect_rocker_bogie")
 
@@ -215,6 +219,11 @@ async def mars_journey(page, base: str, out: Path):
     check("M17 scene clock back to the present scene date", now["sol"] == saved_pose["sol"] and now["utc"] == saved_pose["utc"], now["utc"])
     check("M17 Opportunity back at its scene position", abs(now["oppX"] - saved_pose["oppX"]) < 1e-3 and abs(now["oppZ"] - saved_pose["oppZ"]) < 1e-3)
     await shot(page, out, "m15_back_to_present_record")
+    # 05-MARS: Esc steps back one layer at a time: the full record (restored as it was) -> the compact card -> exploring
+    if await page.evaluate("!!document.querySelector('.mars-root aside.discovery')"):
+        await page.keyboard.press("Escape")
+        await asyncio.sleep(0.6)
+        check("M17 first Esc closes the full record back to the card", await page.evaluate("!document.querySelector('.mars-root aside.discovery') && !!document.querySelector('[data-testid=mars-context-card]')"))
     await page.keyboard.press("Escape")
     await asyncio.sleep(1.5)
     now2 = await page.evaluate(POSE)
@@ -233,8 +242,11 @@ async def mars_journey(page, base: str, out: Path):
 
     # return to orbit: one renderer again
     await page.get_by_role("button", name="⤴ Return to orbit").first.click()
-    # M3: the view climbs back to orbit (Relive engine) — Unity is gone while it flies; skip the rest of the climb
-    ok = await wait_for(page, "!window.__store.getState().surfaceSiteId && !!(window.__relive && window.__relive.state().id)", 15)
+    # E4: THEIA drives back, boards and the carrier lifts off in Unity first (~35-45 s)
+    dep = await wait_for(page, "window.__marsBridge.last.pose && window.__marsBridge.last.pose.mode === 'Departure'", 8)
+    check("M-depart Return to orbit plays the THEIA departure (drive back, board, liftoff)", dep)
+    # M3: then the view climbs back to orbit (Relive engine) — Unity is gone while it flies; skip the rest of the climb
+    ok = await wait_for(page, "!window.__store.getState().surfaceSiteId && !!(window.__relive && window.__relive.state().id)", 70)
     await asyncio.sleep(2)
     running = await page.evaluate("window.__marsBridge.running()")
     await page.click("[data-testid=expedition-skip]")
@@ -301,6 +313,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(channel="chrome", headless=not a.headed, args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"])
         ctx = await b.new_context(viewport={"width": a.width, "height": a.height}, device_scale_factor=1)
+        await ctx.add_init_script("try{localStorage.setItem('abnf.opening.seen','1')}catch(e){}")  # returning visitor: no opening cinematic
         page = await ctx.new_page()
         errors: list[str] = []
         page.on("pageerror", lambda e: errors.append(str(e)))

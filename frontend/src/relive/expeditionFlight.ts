@@ -14,6 +14,8 @@ import {
   ramp, rotAxis, rotY, smooth, sunEci, v3,
 } from './geo'
 import { marsTime, sunPosition } from '../realism/marsTime'
+import { groundUp } from './marsSurfaceData'
+import { sunDirectionAtLunarSite } from '../surface/lighting'
 
 export interface ExpeditionTarget {
   siteId: string
@@ -25,6 +27,25 @@ export interface ExpeditionTarget {
   cruiseDays: number
   cruiseMission: string
   cruiseSources: string[]
+  /** Mars: the measured terrain package of the site (frontend/public/mars-sites/<pkg>/; relive/marsSurfaceData.ts) */
+  pkg?: string | null
+}
+
+/**
+ * Mars, planet-centred: the site's local east / up / south vectors and its measured ground at the origin, so a local
+ * offset [x east, y above the ground, z south] becomes a point on the planet (the frame the globe and the measured
+ * terrain share — one continuous frame from the ground to orbit, no switch to a flat plane).
+ */
+function marsSiteFrame(tg: ExpeditionTarget) {
+  const U = llUnit(tg.latDeg, tg.lonEastDeg)
+  const { e, n, u } = enu(U)
+  const g = groundUp(tg.pkg, 0, 0)
+  const g0 = Number.isFinite(g) ? g : 0
+  const P = (q: V3): V3 => v3.add(v3.add(v3.add(v3.mul(U, R_MARS), v3.mul(e, q[0])), v3.mul(u, q[1] + g0)), v3.mul(n, -q[2]))
+  const V = (q: V3): V3 => v3.add(v3.add(v3.mul(e, q[0]), v3.mul(u, q[1])), v3.mul(n, -q[2]))
+  const site = { pos: v3.mul(U, R_MARS), up: U, e, n, kind: 'mars' as const, pkg: tg.pkg ?? undefined }
+  const sunOf = (sp: number[]): V3 => v3.norm(v3.add(v3.add(v3.mul(e, sp[0]), v3.mul(n, sp[1])), v3.mul(u, sp[2])))
+  return { U, e, n, u, P, V, site, sunOf, g0 }
 }
 
 /** the hover point where the Moon surface view takes over the descent (m above the landing point) */
@@ -149,7 +170,7 @@ export function moonOutbound(tg: ExpeditionTarget, landingMs: number): MissionSc
       env: 'moon', focus: p, axis: f, vel, up: v3.norm(p), alt: v3.len(p) - R_MOON, sun: sunMoon(t),
       objects: [{ key: 'craft', model: 'exp-lander', pos: p, fwd: f, side: sideOf(f, v3.norm(p)), thrust: burning ? 1 : 0, p: { legs: smooth(ramp(t, T_DOI, T_DOI + 600)) } }],
       bodies: [{ id: 'moon', pos: [0, 0, 0], radius: R_MOON }],
-      site: { pos: v3.mul(L, R_MOON), up: L, e: enu(L).e, n: enu(L).n, kind: 'moon' },
+      site: { pos: v3.mul(L, R_MOON), up: L, e: enu(L).e, n: enu(L).n, kind: 'moon', pkg: tg.pkg ?? undefined },
     }
   }
   const phases: Phase[] = [
@@ -227,6 +248,12 @@ export function moonReturn(tg: ExpeditionTarget, startMs: number): MissionScript
     const capture = clamp01((t - TEI_END - C) / 1800)
     return v3.mul(rotAxis(dir, v3.norm(v3.cross(dir, [0, 1, 0])), capture * 1.1), r)
   }
+  // the Sun's real direction at the site for the moment (the same computation as the surface view: no jump in light)
+  const sunAtSite = (t: number): V3 => {
+    const d = sunDirectionAtLunarSite(ms(t), tg.latDeg, tg.lonEastDeg) // site local: +x east, +y up, +z south
+    const { e, n, u } = enu(L)
+    return v3.norm(v3.add(v3.add(v3.mul(e, d[0]), v3.mul(u, d[1])), v3.mul(n, -d[2])))
+  }
   const frame = (t: number): Frame => {
     if (t < TEI_END + 600) {
       const p = asc(t)
@@ -234,9 +261,9 @@ export function moonReturn(tg: ExpeditionTarget, startMs: number): MissionScript
       const burning = t < ASC || (t > TEI && t < TEI_END)
       const f = t < ASC ? thrustDir(asc, Math.max(1, Math.min(t, ASC - 1)), MU_MOON) : v3.norm(vel)
       return {
-        env: 'moon', focus: p, axis: f, vel, up: v3.norm(p), alt: v3.len(p) - R_MOON, sun: v3.norm(v3.add(v3.mul(L, 0.2), v3.mul(enu(L).e, 0.98))),
+        env: 'moon', focus: p, axis: f, vel, up: v3.norm(p), alt: v3.len(p) - R_MOON, sun: sunAtSite(t),
         objects: [{ key: 'craft', model: 'exp-lander', pos: p, fwd: f, side: sideOf(f, v3.norm(p)), thrust: burning ? 1 : 0, p: { legs: 1 } }],
-        bodies: [{ id: 'moon', pos: [0, 0, 0], radius: R_MOON }], site: { pos: v3.mul(L, R_MOON), up: L, e: enu(L).e, n: enu(L).n, kind: 'moon' },
+        bodies: [{ id: 'moon', pos: [0, 0, 0], radius: R_MOON }], site: { pos: v3.mul(L, R_MOON), up: L, e: enu(L).e, n: enu(L).n, kind: 'moon', pkg: tg.pkg ?? undefined },
       }
     }
     const p = home(t)
@@ -270,8 +297,13 @@ export function moonReturn(tg: ExpeditionTarget, startMs: number): MissionScript
     segments: [{ t0: 0, t1: ASC, play: 16 }, { t0: ASC, t1: TEI, play: 6 }, { t0: TEI, t1: TEI_END + 600, play: 8 }, { t0: TEI_END + 600, t1: END, play: 16 }],
     telemetry: [],
     shots: [
-      { t: 0, shot: { kind: 'chase', dist: 50, elev: 25, azim: 200, fov: 46 }, label: 'Ascent' },
-      { t: ASC, shot: { kind: 'wide', dist: 1.4, elev: 25, azim: 120, fov: 40 } },
+      // the measured terrain stays in the frame all the way up (a chase from below looked into an empty sky): a
+      // broadside at liftoff, then the camera above and behind the craft, pulling back as it climbs (as on Mars)
+      { t: 0, shot: { kind: 'side', dist: 45, elev: 12, azim: 150, fov: 48 }, label: 'Ascent' },
+      { t: 40, shot: { kind: 'top', dist: 220, elev: 30, azim: 170, fov: 46 } },
+      { t: 140, shot: { kind: 'top', dist: 2500, elev: 32, azim: 190, fov: 46 } },
+      { t: 300, shot: { kind: 'top', dist: 20000, elev: 28, azim: 200, fov: 46 }, label: 'Lunar orbit' },
+      { t: ASC, shot: { kind: 'wide', dist: 1.4, elev: 25, azim: 0, fov: 40, lit: true } },
       { t: TEI - 200, shot: { kind: 'side', dist: 50, elev: 12, azim: 70, fov: 44 }, label: 'Return burn' },
       { t: TEI_END + 600, shot: { kind: 'wide', dist: 30, elev: 14, azim: 100, fov: 38 }, label: 'Homeward' },
     ],
@@ -375,9 +407,11 @@ export function marsOutbound(tg: ExpeditionTarget, landingMs: number): MissionSc
       return {
         env: 'mars', focus: p, axis: v3.mul(vd, -1), vel, up, alt: v3.len(p) - R_MARS, sun: v3.norm(v3.add(v3.add(v3.mul(e, sp[0]), v3.mul(nn, sp[1])), v3.mul(u, sp[2]))), plasma,
         objects: [{ key: 'craft', model: 'exp-capsule', pos: p, fwd: v3.mul(vd, -1), side: sideOf(vd, up) }],
-        bodies: [{ id: 'mars', pos: [0, 0, 0], radius: R_MARS }], site: { pos: v3.mul(SITE, R_MARS), up: SITE, e, n: nn, kind: 'mars' },
+        bodies: [{ id: 'mars', pos: [0, 0, 0], radius: R_MARS }], site: { pos: v3.mul(SITE, R_MARS), up: SITE, e, n: nn, kind: 'mars', pkg: tg.pkg ?? undefined },
       }
     }
+    // parachute and powered descent: the same planet-centred frame, over the site's measured terrain
+    const F = marsSiteFrame(tg)
     const p = local(t)
     const vel = velOf(local, t, 0.2)
     const up: V3 = [0, 1, 0]
@@ -389,8 +423,9 @@ export function marsOutbound(tg: ExpeditionTarget, landingMs: number): MissionSc
     if (t < T_CHUTE + 30) objs.push({ key: 'heatshield', model: 'exp-heatshield', pos: v3.add(p, [0, -0.4 - 0.5 * 3.71 * Math.pow(Math.max(0, t - T_CHUTE - 8), 2) * 0.3, 0]), fwd: up, side: [1, 0, 0], fade: 1 - smooth((t - T_CHUTE - 20) / 10) })
     objs.push({ key: 'craft', model: 'exp-mlander', pos: p, fwd: up, side: [1, 0, 0], thrust: t > T_PWR - 2 && t < T_TD ? 1 : 0, p: { ramp: 0, legs: smooth(ramp(t, T_PWR - 30, T_PWR)) } })
     return {
-      env: 'mars-local', focus: v3.add(p, [0, 1.4, 0]), axis: up, vel, up, alt: p[1], sun: v3.norm([sp[0], sp[2], -sp[1]]), objects: objs, bodies: [],
-      site: { pos: [0, 0, 0], up, e: [1, 0, 0], n: [0, 0, -1], kind: 'mars' },
+      env: 'mars', focus: F.P(v3.add(p, [0, 1.4, 0])), axis: F.u, vel: F.V(vel), up: F.u, alt: p[1], sun: F.sunOf(sp),
+      objects: objs.map((o) => ({ ...o, pos: F.P(o.pos), fwd: F.V(o.fwd), side: F.V(o.side ?? [1, 0, 0]) })),
+      bodies: [{ id: 'mars', pos: [0, 0, 0], radius: R_MARS }], site: F.site,
     }
   }
   return {
@@ -439,54 +474,171 @@ export function marsOutbound(tg: ExpeditionTarget, landingMs: number): MissionSc
   }
 }
 
-// ════════════════════════════════════════════════════════════════════════════════════ Mars, return (the view)
+// ════════════════════════════════════════════════════════════════════════════════════ Mars, return (the carrier)
+/** E4: the Unity player lifts the carrier to about this height above the site before the flight takes over (m) */
+export const MARS_RETURN_HANDOFF_ALT = 300
 export function marsReturn(tg: ExpeditionTarget, startMs: number): MissionScript {
   const ms = (t: number) => startMs + t * 1000
   const SITE = llUnit(tg.latDeg, tg.lonEastDeg)
   const END = 1500
-  const h = (t: number) => 2 + 400e3 * Math.pow(clamp01(t / END), 2.6)
+  // THEIA is aboard: the conceptual carrier keeps climbing from the hand-off height to orbit (ILLUSTRATIVE profile)
+  const h = (t: number) => MARS_RETURN_HANDOFF_ALT + (400e3 - MARS_RETURN_HANDOFF_ALT) * Math.pow(clamp01(t / END), 2.6)
+  const F = marsSiteFrame(tg)
   const frame = (t: number): Frame => {
     const mt = marsTime(ms(t))
     const sp = sunPosition(mt, tg.latDeg, tg.lonEastDeg).enu
     const alt = h(t)
-    if (alt < 9000) {
-      // the view pulls back from the rover and its lander (the shots widen); the subject stays on the ground
-      return {
-        env: 'mars-local', focus: [0, 1, 4], axis: [0, 1, 0], vel: [0, 0, 0], up: [0, 1, 0], alt: 1, sun: v3.norm([sp[0], sp[2], -sp[1]]),
-        objects: [{ key: 'rover', model: 'exp-rover', pos: [0, 0.02, 8.2], fwd: [0, 1, 0], side: [1, 0, 0], p: { drive: 1 } }, { key: 'lander', model: 'exp-mlander', pos: [0, 0, 0], fwd: [0, 1, 0], side: [1, 0, 0], p: { ramp: 1, legs: 1 } }],
-        bodies: [], site: { pos: [0, 0, 0], up: [0, 1, 0], e: [1, 0, 0], n: [0, 0, -1], kind: 'mars' },
-      }
-    }
-    const { e, n, u } = enu(SITE)
-    const p = v3.mul(SITE, R_MARS + alt)
+    const vUp = (h(t + 0.5) - h(Math.max(0, t - 0.5))) / (t < 0.5 ? 0.5 + t : 1)
+    // one continuous frame: the carrier above the site's measured terrain, the globe beyond it, haze thinning with height
+    const p = F.P([0, alt, 0])
     return {
-      env: 'mars', focus: p, axis: SITE, vel: v3.mul(SITE, 100), up: SITE, alt, sun: v3.norm(v3.add(v3.add(v3.mul(e, sp[0]), v3.mul(n, sp[1])), v3.mul(u, sp[2]))), objects: [],
-      bodies: [{ id: 'mars', pos: [0, 0, 0], radius: R_MARS }], site: { pos: v3.mul(SITE, R_MARS), up: SITE, e, n, kind: 'mars' },
+      env: 'mars', focus: F.P([0, alt + 1.4, 0]), axis: F.u, vel: v3.mul(F.u, vUp), up: F.u, alt, sun: F.sunOf(sp),
+      objects: [{ key: 'craft', model: 'exp-mlander', pos: p, fwd: F.u, side: F.e, thrust: 1, p: { ramp: 0, legs: 1 } }],
+      bodies: [{ id: 'mars', pos: [0, 0, 0], radius: R_MARS }], site: F.site,
     }
   }
   return {
     kind: 'expedition', dest: 'mars', siteId: tg.siteId, direction: 'return', frame,
-    id: `expedition-mars-return-${tg.siteId}`, missionId: '', title: `Leaving ${tg.name}`, subtitle: 'Explore · the view returns to orbit',
-    epochMs: startMs, epochNote: 'The rover stays on Mars, as every Mars rover has; only your view returns to orbit.',
+    id: `expedition-mars-return-${tg.siteId}`, missionId: '', title: `Leaving ${tg.name}`, subtitle: 'Explore · THEIA returns to orbit',
+    epochMs: startMs, epochNote: `THEIA is back aboard its conceptual carrier. ${tg.name}'s historical hardware stays exactly where it is.`,
     vehicle: 'delta-ii-7925h', clock: 'days',
     phases: [
-      { id: 'rise', t0: 0, t1: 600, env: 'mars-surface', title: 'Rising over the site', summary: 'The rover and its lander stay behind' },
+      { id: 'rise', t0: 0, t1: 600, env: 'mars-surface', title: 'Ascent', summary: 'The carrier climbs away from the site with THEIA aboard' },
       { id: 'orbit', t0: 600, t1: END, env: 'mars-near', title: 'Back to orbit', summary: 'Mars falls away' },
     ],
     events: [
-      ev('rise', 0, 'Leaving the surface', 'The expedition rover stays on Mars; your view climbs away from it.', 'surface'),
+      ev('rise', 0, 'Ascent', `About ${MARS_RETURN_HANDOFF_ALT} m above ${tg.name}, engines at full thrust; THEIA is in the cargo bay.`, 'surface'),
       ev('orbit', 900, 'Orbit', 'Back above Mars — returning to the explorer.', 'orbit', { cue: 'beep' }),
     ],
     segments: [{ t0: 0, t1: 600, play: 9 }, { t0: 600, t1: END, play: 7 }],
     telemetry: [],
     shots: [
-      { t: 0, shot: { kind: 'low', dist: 12, elev: 12, azim: 150, fov: 46 } },
-      { t: 60, shot: { kind: 'top', dist: 70, elev: 45, azim: 170, fov: 46 }, label: 'Leaving the rover' },
-      { t: 220, shot: { kind: 'top', dist: 600, elev: 60, azim: 190, fov: 46 } },
-      { t: 420, shot: { kind: 'top', dist: 3000, elev: 75, azim: 200, fov: 46 } },
-      { t: 700, shot: { kind: 'wide', dist: 1.6, elev: 30, azim: 120, fov: 40 }, label: 'Orbit' },
+      { t: 0, shot: { kind: 'side', dist: 45, elev: 12, azim: 150, fov: 48 } },
+      { t: 60, shot: { kind: 'top', dist: 160, elev: 30, azim: 170, fov: 46 }, label: 'Ascent' },
+      { t: 220, shot: { kind: 'top', dist: 900, elev: 35, azim: 190, fov: 46 } },
+      { t: 420, shot: { kind: 'top', dist: 6000, elev: 30, azim: 200, fov: 46 }, label: 'Atmosphere' },
+      { t: 640, shot: { kind: 'top', dist: 60000, elev: 25, azim: 205, fov: 46 }, label: 'Upper atmosphere' },
+      { t: 900, shot: { kind: 'wide', dist: 1.6, elev: 30, azim: 120, fov: 40 }, label: 'Orbit' },
     ],
-    illustrative: ['A camera move, not a vehicle: the rover stays on Mars.', 'Sound is synthesised sound design, not archival audio.'],
+    illustrative: ['The THEIA carrier and its ascent are CONCEPTUAL (not a NASA design or a real ascent profile).', 'Sound is synthesised sound design, not archival audio.'],
     conclusion: { title: 'Orbit', text: '', sources: [] },
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════════════════════ Mars, site to site (the carrier hop)
+/**
+ * Distant travel ON Mars (audit N1): THEIA has boarded and the carrier has lifted off in the Unity player (the same
+ * departure as "Return to orbit"); this flight takes over about 300 m above the first site, climbs, follows the great
+ * circle to the second site over the real Mars globe (the app's Mars albedo map), descends on its engines and hands over
+ * about 300 m above the second site, where the Unity player lands the carrier and THEIA drives out. No orbit, no cut.
+ *
+ * CONCEPTUAL: the carrier and its flight are not a NASA design. What is real: both sites' sourced coordinates, the
+ * great-circle path and distance on the Mars sphere, the Sun for the date. ILLUSTRATIVE: the apex height (8 % of the
+ * distance, 60–450 km) and the average ground speed (marsDestinations.HOP_GROUND_SPEED_MS, below orbital speed).
+ */
+export function marsHop(from: ExpeditionTarget, to: ExpeditionTarget, landingMs: number, groundSpeedMs = 2600): MissionScript {
+  const A = llUnit(from.latDeg, from.lonEastDeg), B = llUnit(to.latDeg, to.lonEastDeg)
+  const theta = Math.acos(Math.max(-1, Math.min(1, v3.dot(A, B))))
+  const D = theta * R_MARS
+  const H = Math.min(450e3, Math.max(60e3, D * 0.08))
+  const T_ASC = 90, T_ARC = Math.max(60, D / groundSpeedMs), T_DES = 90
+  const T0 = T_ASC, T1 = T_ASC + T_ARC, END = T1 + T_DES
+  // timed so the carrier reaches the destination at its scene moment (the Unity view's date and local time)
+  const startMs = landingMs - END * 1000
+  const ms = (t: number) => startMs + t * 1000
+  const LOCAL_TOP = 9000
+  const climb = (t: number) => MARS_RETURN_HANDOFF_ALT + (LOCAL_TOP - MARS_RETURN_HANDOFF_ALT) * Math.pow(clamp01(t / T_ASC), 1.6)
+  const sink = (t: number) => MARS_RETURN_HANDOFF_ALT + (LOCAL_TOP - MARS_RETURN_HANDOFF_ALT) * Math.pow(1 - clamp01((t - T1) / T_DES), 1.6)
+  // the arc: ground track along the great circle (eased), altitude a parabola from 9 km to the apex and back to 9 km
+  const arc = (t: number): V3 => {
+    const f = smooth(clamp01((t - T0) / T_ARC))
+    const g = slerp(A, B, f)
+    return v3.mul(v3.norm(g), R_MARS + LOCAL_TOP + (H - LOCAL_TOP) * 4 * f * (1 - f))
+  }
+  // horizontal direction of the track in each site's local frame (east, north components)
+  const trackAt = (u: V3, toward: V3): [number, number] => {
+    const { e, n } = enu(u)
+    const d = v3.sub(toward, v3.mul(u, v3.dot(toward, u)))
+    const de = v3.dot(d, e), dn = v3.dot(d, n), l = Math.hypot(de, dn) || 1
+    return [de / l, dn / l]
+  }
+  const outDir = trackAt(A, B)
+  const inDir = trackAt(B, A)
+  const sunFor = (tg: ExpeditionTarget, t: number) => sunPosition(marsTime(ms(t)), tg.latDeg, tg.lonEastDeg).enu
+  const FA = marsSiteFrame(from), FB = marsSiteFrame(to)
+  const localFrame = (t: number, alt: number, along: number, dir: [number, number], tg: ExpeditionTarget, vUp: number): Frame => {
+    // planet-centred over the site's measured terrain (x east, y up, z south about the site)
+    const F = tg === from ? FA : FB
+    const p: V3 = [dir[0] * along, alt, -dir[1] * along]
+    const sp = sunFor(tg, t)
+    return {
+      env: 'mars', focus: F.P(v3.add(p, [0, 1.4, 0])), axis: F.u, vel: v3.mul(F.u, vUp), up: F.u, alt, sun: F.sunOf(sp),
+      objects: [{ key: 'craft', model: 'exp-mlander', pos: F.P(p), fwd: F.u, side: F.e, thrust: 1, p: { ramp: 0, legs: 1 } }],
+      bodies: [{ id: 'mars', pos: [0, 0, 0], radius: R_MARS }], site: F.site,
+    }
+  }
+  const frame = (t: number): Frame => {
+    if (t < T0) {
+      const along = 600 * Math.pow(clamp01(t / T_ASC), 2) // tipping over toward the destination
+      return localFrame(t, climb(t), along, outDir, from, climb(t + 0.5) - climb(Math.max(0, t - 0.5)))
+    }
+    if (t >= T1) {
+      const along = 600 * Math.pow(1 - clamp01((t - T1) / T_DES), 2) // the last of the approach along the track
+      return localFrame(t, sink(t), along, inDir, to, sink(t + 0.5) - sink(Math.max(T1, t - 0.5)))
+    }
+    const p = arc(t), vel = velOf(arc, t, 1)
+    const up = v3.norm(p)
+    const f = v3.len(vel) > 1e-3 ? v3.norm(vel) : up
+    const { e, n, u } = enu(B)
+    const sp = sunFor(to, t)
+    const alt = v3.len(p) - R_MARS
+    const descending = (t - T0) / T_ARC > 0.5
+    // a faint glow only on a fast descent from a high apex (conceptual; the carrier brakes on its engines)
+    const plasma = H > 150e3 && descending ? smooth(ramp(alt, 70e3, 40e3)) * (1 - smooth(ramp(alt, 25e3, 12e3))) * 0.6 : 0
+    return {
+      env: 'mars', focus: p, axis: f, vel, up, alt, sun: v3.norm(v3.add(v3.add(v3.mul(e, sp[0]), v3.mul(n, sp[1])), v3.mul(u, sp[2]))), plasma,
+      objects: [{ key: 'craft', model: 'exp-mlander', pos: p, fwd: f, side: sideOf(f, up), thrust: t < T0 + 40 || t > T1 - 60 ? 1 : 0, p: { ramp: 0, legs: 1 } }],
+      bodies: [{ id: 'mars', pos: [0, 0, 0], radius: R_MARS }], site: (t - T0) / T_ARC < 0.5 ? FA.site : FB.site,
+    }
+  }
+
+  const km = Math.round(D / 1000)
+  const kmText = km.toLocaleString('en-US')
+  const minutes = Math.round(END / 60)
+  return {
+    kind: 'expedition', dest: 'mars', siteId: to.siteId, direction: 'hop', frame,
+    id: `expedition-mars-hop-${from.siteId}-${to.siteId}`, missionId: '', title: `Carrier hop to ${to.name}`, subtitle: `Explore · ${kmText} km across Mars`,
+    epochMs: startMs,
+    epochNote: `From ${from.name} to ${to.name}: ${kmText} km along the great circle, about ${minutes} minutes of flight (conceptual carrier; the distance comes from the two sourced site coordinates).`,
+    vehicle: 'delta-ii-7925h', clock: 'days',
+    phases: [
+      { id: 'liftoff', t0: 0, t1: T0, env: 'mars-surface', title: 'Lift-off', summary: `The carrier climbs away from ${from.name} with THEIA aboard` },
+      { id: 'cruise', t0: T0, t1: T1, env: 'mars-near', title: 'Across Mars', summary: `${kmText} km over the surface, up to ${Math.round(H / 1000)} km high` },
+      { id: 'descent', t0: T1, t1: END, env: 'mars-descent', title: 'Powered descent', summary: `Down to ${to.name}; the carrier lands on the measured terrain next` },
+    ],
+    events: [
+      ev('hop-liftoff', 0, 'Lift-off', `About ${MARS_RETURN_HANDOFF_ALT} m above ${from.name}, engines at full thrust; THEIA is in the cargo bay.`, 'surface', { cue: 'ignition' }),
+      ev('hop-cruise', T0, `Heading for ${to.name}`, `${kmText} km along the shortest path over the Mars sphere (a great circle).`, 'coast'),
+      ev('hop-apex', T0 + T_ARC / 2, 'Highest point', `About ${Math.round(H / 1000)} km above Mars, halfway to ${to.name}.`, 'coast', { cue: 'beep' }),
+      ev('hop-descent', T1, 'Powered descent', `The carrier brakes on its engines above ${to.name}.`, 'ignition', { cue: 'ignition' }),
+      ev('hop-handoff', END - 1, 'Final descent', `About ${MARS_RETURN_HANDOFF_ALT} m above ${to.name}: the carrier lands on the measured terrain, opens its ramp and THEIA drives out.`, 'landing'),
+    ],
+    segments: [{ t0: 0, t1: T0, play: 10 }, { t0: T0, t1: T1, play: Math.min(24, Math.max(12, T_ARC / 120)) }, { t0: T1, t1: END, play: 12 }],
+    telemetry: [],
+    shots: [
+      { t: 0, shot: { kind: 'low', dist: 75, elev: 22, azim: 150, fov: 48 }, label: 'Lift-off' },
+      { t: 25, shot: { kind: 'chase', dist: 45, elev: 18, azim: 200, fov: 46 } },
+      { t: T0, shot: { kind: 'wide', dist: 2.2, elev: 32, azim: 120, fov: 40 }, label: 'Across Mars' },
+      { t: T1 - 30, shot: { kind: 'chase', dist: 40, elev: 14, azim: 200, fov: 45 }, label: 'Descent' },
+      { t: T1 + 20, shot: { kind: 'low', dist: 60, elev: 10, azim: 150, fov: 48 } },
+    ],
+    illustrative: [
+      'The THEIA carrier and this hop are CONCEPTUAL — not a NASA spacecraft and not a real mission.',
+      `Real: the two sites' sourced coordinates, the ${kmText} km great-circle distance on the Mars sphere and the Sun for the date. ILLUSTRATIVE: the apex height and the average ground speed.`,
+      'The terrain under the climb and the descent here is illustrative; the landing happens on the measured HiRISE terrain in the embedded Unity view.',
+      `Each site is shown on its own historical scene date; the hop arrives at ${to.name}'s scene moment.`,
+      'Sound is synthesised sound design, not archival audio.',
+    ],
+    conclusion: { title: 'Landed', text: '', sources: [] },
   }
 }

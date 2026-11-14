@@ -1,0 +1,187 @@
+{
+ "mission": "mer-opportunity",
+ "quality": "ultra",
+ "viewport": [
+  1920,
+  1080
+ ],
+ "dpr": 2.0,
+ "events": {
+  "liftoff": {
+   "perf": {
+    "fps": 117.5,
+    "meanMs": 8.51,
+    "p95Ms": 2.3,
+    "p99Ms": 37.1,
+    "sceneUpdateMs": 0.06,
+    "drawCalls": 54,
+    "triangles": 317980,
+    "geometries": 54,
+    "textures": 4,
+    "heapMB": 96.6
+   },
+   "ui": {
+    "card": [
+     10,
+     867,
+     340,
+     109
+    ],
+    "top": [
+     10,
+     10,
+     1900,
+     49
+    ],
+    "bottom": [
+     10,
+     988,
+     1900,
+     82
+    ],
+    "tele": null
+   }
+  },
+  "entry": {
+   "perf": {
+    "fps": 344.5,
+    "meanMs": 2.9,
+    "p95Ms": 1,
+    "p99Ms": 3.7,
+    "sceneUpdateMs": 0.05,
+    "drawCalls": 6,
+    "triangles": 270544,
+    "geometries": 59,
+    "textures": 5,
+    "heapMB": 97.9
+   },
+   "ui": {
+    "card": [
+     10,
+     807,
+     340,
+     169
+    ],
+    "top": [
+     10,
+     10,
+     1900,
+     49
+    ],
+    "bottom": [
+     10,
+     988,
+     1900,
+     82
+    ],
+    "tele": null
+   }
+  },
+  "airbags": {
+   "perf": {
+    "fps": 24,
+    "meanMs": 41.71,
+    "p95Ms": 1.5,
+    "p99Ms": 5.7,
+    "sceneUpdateMs": 0.06,
+    "drawCalls": 17,
+    "triangles": 182332,
+    "geometries": 99,
+    "textures": 7,
+    "heapMB": 80.5
+   },
+   "ui": {
+    "card": [
+     10,
+     846,
+     340,
+     130
+    ],
+    "top": [
+     10,
+     10,
+     1900,
+     49
+    ],
+    "bottom": [
+     10,
+     988,
+     1900,
+     82
+    ],
+    "tele": null
+   }
+  },
+  "rest": {
+   "perf": {
+    "fps": 101.4,
+    "meanMs": 9.86,
+    "p95Ms": 7.6,
+    "p99Ms": 19.2,
+    "sceneUpdateMs": 0.11,
+    "drawCalls": 33,
+    "triangles": 267140,
+    "geometries": 99,
+    "textures": 8,
+    "heapMB": 73.4
+   },
+   "ui": {
+    "card": [
+     10,
+     867,
+     340,
+     109
+    ],
+    "top": [
+     10,
+     10,
+     1900,
+     49
+    ],
+    "bottom": [
+     10,
+     988,
+     1900,
+     82
+    ],
+    "tele": null
+   }
+  },
+  "egress": {
+   "perf": {
+    "fps": 29.1,
+    "meanMs": 34.32,
+    "p95Ms": 76.4,
+    "p99Ms": 1548.9,
+    "sceneUpdateMs": 0.11,
+    "drawCalls": 18,
+    "triangles": 264937,
+    "geometries": 108,
+    "textures": 8,
+    "heapMB": 75
+   },
+   "ui": {
+    "card": [
+     10,
+     846,
+     340,
+     130
+    ],
+    "top": [
+     10,
+     10,
+     1900,
+     49
+    ],
+    "bottom": [
+     10,
+     988,
+     1900,
+     82
+    ],
+    "tele": null
+   }
+  }
+ },
+ "console": []
+}

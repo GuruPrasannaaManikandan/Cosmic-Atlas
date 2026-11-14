@@ -1,0 +1,416 @@
+{
+ "checks": [
+  {
+   "check": "D1 the expedition ends with the lander descending onto the site (not a cut)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "D2 powered descent shows the real height, falling to the ground",
+   "pass": true,
+   "detail": {
+    "first": [
+     397,
+     391,
+     387
+    ],
+    "last": [
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "check": "D3 no 'Touchdown' message while the lander is still above the ground",
+   "pass": true,
+   "detail": {
+    "violations": []
+   }
+  },
+  {
+   "check": "D4 Neil steps out only after touchdown (hidden through the descent)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "A1 the avatar is presented as Neil, the lunar explorer (no Armstrong in his identity)",
+   "pass": true,
+   "detail": "MOON SURFACE \u00b7 APOLLO 15 \u00b7 NEIL, LUNAR EXPLORER"
+  },
+  {
+   "check": "A2 Neil is on screen in the third-person view after egress",
+   "pass": true,
+   "detail": {
+    "visible": true,
+    "heightFrac": 0.405,
+    "ndc": [
+     -0.155,
+     -0.616,
+     0.133,
+     0.194
+    ]
+   }
+  },
+  {
+   "check": "H1 Moon soundscape: no wind, dust or external engine; Neil's suit (fan + breathing) only",
+   "pass": true,
+   "detail": {
+    "owner": "moon-surface",
+    "medium": "moon",
+    "levels": {
+     "wind": 0,
+     "dust": 0,
+     "engine": 0,
+     "air": 0,
+     "motor": 0,
+     "suit": 0.05,
+     "breath": 0.016048725344766437
+    }
+   }
+  },
+  {
+   "check": "C1 exposure is metered from the low Sun (not a fixed exposure, not an ambient boost)",
+   "pass": true,
+   "detail": {
+    "exposure": 1.03,
+    "sunElDeg": 18,
+    "sunUp": true,
+    "torch": {
+     "intensity": 0,
+     "angle": 0.6,
+     "visible": false,
+     "castShadow": true,
+     "distance": 60,
+     "decay": 2,
+     "pos": [
+      -14,
+      1.2,
+      10
+     ],
+     "target": [
+      -5,
+      -3.4,
+      3.5
+     ]
+    }
+   }
+  },
+  {
+   "check": "C2 the sunlit ground is readable and shadows remain dark",
+   "pass": true,
+   "detail": {
+    "mean": 55.9,
+    "black": 0.093,
+    "dark": 0.12
+   }
+  },
+  {
+   "check": "B1 an unobtrusive torch control is in the top actions",
+   "pass": true,
+   "detail": "\ud83d\udd26 Torch off\nT"
+  },
+  {
+   "check": "B2 switching the torch on lights a shadow-casting spotlight from Neil's helmet with physical falloff",
+   "pass": true,
+   "detail": {
+    "intensity": 140,
+    "angle": 0.6,
+    "visible": true,
+    "castShadow": true,
+    "distance": 60,
+    "decay": 2,
+    "pos": [
+     -14,
+     1.2,
+     10
+    ],
+    "target": [
+     -5,
+     -3.4,
+     3.5
+    ]
+   }
+  },
+  {
+   "check": "B3 the beam is adjustable (wide -> narrow)",
+   "pass": true,
+   "detail": {
+    "angle": 0.33,
+    "intensity": 260
+   }
+  },
+  {
+   "check": "B4 T switches it off; the choice is manual",
+   "pass": true,
+   "detail": {
+    "on": false,
+    "manual": true,
+    "beam": "wide"
+   }
+  },
+  {
+   "check": "B5 a manual 'off' is not overridden at night",
+   "pass": true,
+   "detail": {
+    "sunEl": -18.4,
+    "torch": {
+     "on": false,
+     "manual": true,
+     "beam": "wide"
+    }
+   }
+  },
+  {
+   "check": "B6 the torch really illuminates the ground in front of Neil at night",
+   "pass": true,
+   "detail": {
+    "off": 2.5,
+    "on": 42.8
+   }
+  },
+  {
+   "check": "B7 no visible beam in the vacuum (the sky stays black with the torch on)",
+   "pass": true,
+   "detail": {
+    "skyOff": 13.2,
+    "skyOn": 13.9
+   }
+  },
+  {
+   "check": "B8 the torch turns itself on in the dark when the user has not chosen",
+   "pass": true,
+   "detail": {
+    "day": false,
+    "night": {
+     "on": true,
+     "manual": false,
+     "beam": "wide"
+    }
+   }
+  },
+  {
+   "check": "G1 approaching hardware shows Neil's compact discovery card (name, mission, purpose, why it matters, Inspect)",
+   "pass": true,
+   "detail": {
+    "object": "a15-alsep",
+    "card": "NEIL DISCOVERED \u00b7 APOLLO 15\nApollo 15 ALSEP central station\n\nThe central station of the science experiments the Apollo 15 astronauts set up. It received commands from Earth and radioed the measurements back.\n\nWhy it matters: Apollo Lunar Surface Experiments Package: a central station that collected "
+   }
+  },
+  {
+   "check": "G2 Inspect opens the record of that instrument",
+   "pass": true,
+   "detail": "NASA HARDWARE\nApollo 15 ALSEP central station\n\nApollo 15 \u00b7 surface experiment\n\n\u25be\n\u2715\n\nThe central station of the science e"
+  },
+  {
+   "check": "G3 while inspecting, the torch is aimed at the instrument",
+   "pass": true,
+   "detail": {
+    "targetOffsetM": 0.04
+   }
+  },
+  {
+   "check": "E1 liftoff: 'Engines starting' then 'Liftoff \u00b7 N m' with the real height",
+   "pass": true,
+   "detail": [
+    "Engines starting: Neil is aboard",
+    "Engines starting: Neil is aboard",
+    "Liftoff \u00b7 5 m \u00b7 the historic hardware stays where ",
+    "Liftoff \u00b7 20 m \u00b7 the historic hardware stays where",
+    "Liftoff \u00b7 49 m \u00b7 the historic hardware stays where",
+    "Liftoff \u00b7 88 m \u00b7 the historic hardware stays where",
+    "Liftoff \u00b7 137 m \u00b7 the historic hardware stays wher",
+    "Liftoff \u00b7 197 m \u00b7 the historic hardware stays wher",
+    "Liftoff \u00b7 266 m \u00b7 the historic hardware stays wher"
+   ]
+  },
+  {
+   "check": "E2 the return flight takes over above the site",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "E3 through the ascent the measured lunar surface stays in the frame below the craft (no black void)",
+   "pass": true,
+   "detail": [
+    {
+     "mean": 39.3,
+     "black": 0.0,
+     "dark": 0.228
+    },
+    {
+     "mean": 41.0,
+     "black": 0.0,
+     "dark": 0.23
+    },
+    {
+     "mean": 49.8,
+     "black": 0.076,
+     "dark": 0.332
+    },
+    {
+     "mean": 48.8,
+     "black": 0.006,
+     "dark": 0.23
+    },
+    {
+     "mean": 45.5,
+     "black": 0.036,
+     "dark": 0.24
+    }
+   ]
+  },
+  {
+   "check": "Z1 no console errors",
+   "pass": true,
+   "detail": []
+  }
+ ],
+ "errors": [],
+ "metrics": {
+  "outboundPhases": [
+   "depart",
+   "coast",
+   "orbit",
+   "descent"
+  ],
+  "approach_20": {
+   "mean": 47.6,
+   "black": 0.034,
+   "dark": 0.182
+  },
+  "approach_75": {
+   "mean": 119.2,
+   "black": 0.0,
+   "dark": 0.107
+  },
+  "audio_moon": {
+   "owner": "moon-surface",
+   "medium": "moon",
+   "levels": {
+    "wind": 0,
+    "dust": 0,
+    "engine": 0,
+    "air": 0,
+    "motor": 0,
+    "suit": 0.05,
+    "breath": 0.016048725344766437
+   }
+  },
+  "lighting_day": {
+   "exposure": 1.03,
+   "sunElDeg": 18,
+   "sunUp": true,
+   "torch": {
+    "intensity": 0,
+    "angle": 0.6,
+    "visible": false,
+    "castShadow": true,
+    "distance": 60,
+    "decay": 2,
+    "pos": [
+     -14,
+     1.2,
+     10
+    ],
+    "target": [
+     -5,
+     -3.4,
+     3.5
+    ]
+   },
+   "frame": {
+    "mean": 55.9,
+    "black": 0.093,
+    "dark": 0.12
+   }
+  },
+  "torch_night": {
+   "off": {
+    "mean": 2.5,
+    "black": 1.0,
+    "dark": 1.0
+   },
+   "on": {
+    "mean": 42.8,
+    "black": 0.384,
+    "dark": 0.49
+   },
+   "lighting": {
+    "exposure": 1.12,
+    "sunElDeg": -18.4,
+    "sunUp": false,
+    "torch": {
+     "intensity": 140,
+     "angle": 0.6,
+     "visible": true,
+     "castShadow": true,
+     "distance": 60,
+     "decay": 2,
+     "pos": [
+      -14,
+      1.2,
+      10
+     ],
+     "target": [
+      -5,
+      -3.4,
+      3.5
+     ]
+    }
+   }
+  },
+  "returnPhases": [
+   "ascent",
+   "tei",
+   "home"
+  ],
+  "return_frames": {
+   "ascent_1": {
+    "mean": 39.3,
+    "black": 0.0,
+    "dark": 0.228
+   },
+   "ascent_4": {
+    "mean": 41.0,
+    "black": 0.0,
+    "dark": 0.23
+   },
+   "ascent_10": {
+    "mean": 49.8,
+    "black": 0.076,
+    "dark": 0.332
+   },
+   "ascent_30": {
+    "mean": 48.8,
+    "black": 0.006,
+    "dark": 0.23
+   },
+   "ascent_60": {
+    "mean": 45.5,
+    "black": 0.036,
+    "dark": 0.24
+   },
+   "tei_10": {
+    "mean": 40.7,
+    "black": 0.018,
+    "dark": 0.294
+   },
+   "tei_60": {
+    "mean": 6.2,
+    "black": 0.753,
+    "dark": 0.946
+   },
+   "home_10": {
+    "mean": 4.9,
+    "black": 0.755,
+    "dark": 0.926
+   },
+   "home_60": {
+    "mean": 4.8,
+    "black": 0.758,
+    "dark": 0.915
+   }
+  }
+ }
+}

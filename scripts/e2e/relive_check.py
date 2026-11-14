@@ -22,7 +22,9 @@ async def main():
     rep = {'missions': {}, 'console': []}
     async with async_playwright() as p:
         b = await p.chromium.launch(channel='chrome', headless=True, args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'])
-        page = await (await b.new_context(viewport={'width': 1600, 'height': 900})).new_page()
+        ctx = await b.new_context(viewport={'width': 1600, 'height': 900})
+        await ctx.add_init_script("try{localStorage.setItem('abnf.opening.seen','1')}catch(e){}")  # returning visitor: no opening cinematic
+        page = await ctx.new_page()
         page.on('console', lambda m: rep['console'].append(m.text) if m.type == 'error' else None)
         page.on('pageerror', lambda e: rep['console'].append('pageerror: ' + str(e)))
         await page.goto(a.base); await asyncio.sleep(5)

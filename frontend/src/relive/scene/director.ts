@@ -29,6 +29,7 @@ export function shotPose(shot: Shot, f: Frame, wall: number, subjectSize: number
     fov = Math.max(1.2, Math.min(fov, need))
   }
   switch (shot.kind) {
+    case 'sun': // Unity missions only (Parker); the Three.js scenes never use it
     case 'chase': {
       const back = rotAxis(v3.mul(v, -d * Math.cos(el)), up, az)
       return { eye: v3.add(center, v3.add(back, v3.mul(up, d * Math.sin(el)))), target: v3.add(center, v3.mul(v, d * 0.1)), fov }
@@ -66,7 +67,9 @@ export function shotPose(shot: Shot, f: Frame, wall: number, subjectSize: number
         target = v3.mul(v3.add(v3.sub([0, 0, 0], f.focus), moon ? v3.sub(moon.pos, f.focus) : [0, 0, 0]), 0.5)
       } else if (f.env === 'interplanetary') target = v3.mul(v3.sub([0, 0, 0], f.focus), 0.45)
       else if (b0) target = v3.mul(v3.sub(b0.pos, f.focus), 0.3)
-      const back = rotAxis(v3.mul(h, -1), up, az)
+      // lit: look from the Sun's side (about 35° off the Sun line), so the body's day side fills the frame
+      const sunSide = shot.lit && b0 ? rotAxis(v3.norm(f.sun), up, az + 0.6) : null
+      const back = sunSide ?? rotAxis(v3.mul(h, -1), up, az)
       const eye = v3.add(target, v3.mul(v3.norm(v3.add(v3.mul(up, Math.sin(el)), v3.mul(back, Math.cos(el)))), d * S))
       return { eye, target, fov }
     }

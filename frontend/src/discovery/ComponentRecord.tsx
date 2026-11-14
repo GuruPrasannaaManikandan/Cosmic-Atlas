@@ -7,6 +7,7 @@ import { useEffect, useRef } from 'react'
 import { SOURCES, type Component, type PartPlacement } from '../missions'
 import { useDiscovery, partKey } from './progress'
 import { CATEGORY_LABEL } from './labels'
+import { plainComponent } from './plain'
 import './discovery.css'
 
 const PLACEMENT_TEXT: Record<PartPlacement, string> = {
@@ -48,6 +49,9 @@ export function ComponentRecord({ siteId, objectId, comp, framed }: { siteId: st
         <h3>{comp.name}</h3>
         {comp.fullName && comp.fullName !== comp.name && <p className="cr-full">{comp.fullName}</p>}
       </header>
+      {(() => { const plain = plainComponent(objectId, comp.id); return plain ? <p className="cr-plain" data-testid="component-plain">{plain}</p> : null })()}
+      <details className="cr-more" data-testid="component-more">
+      <summary>How do we know? · full record and sources</summary>
       <p>{comp.description} <Cites ids={comp.sources} /></p>
       {comp.location && <p><b>Where:</b> {comp.location.text} <Cites ids={comp.location.sources} /></p>}
       {comp.howItWorks && <p><b>How it works:</b> {comp.howItWorks.text} <Cites ids={comp.howItWorks.sources} /></p>}
@@ -73,6 +77,7 @@ export function ComponentRecord({ siteId, objectId, comp, framed }: { siteId: st
       ) : (
         <p className="muted small">No source read yet describes this part; nothing beyond its name is shown.</p>
       )}
+      </details>
     </section>
   )
 }

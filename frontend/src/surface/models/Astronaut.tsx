@@ -4,9 +4,12 @@ import { MAT } from './materials'
 import type { GaitPose } from '../controller'
 
 /**
- * Articulated astronaut (procedural rig — hierarchy of joints, animated by the gait solver in controller.ts).
- * Look: a stylised Apollo-era white EVA suit with a life-support backpack (PLSS) and gold sun visor. It is a generic
- * explorer, not a specific crew member. Forward = −z, feet at y = 0, height ≈ 1.9 m with the helmet.
+ * NEIL — the app's lunar explorer (a FICTIONAL avatar: not Neil Armstrong, not a historical astronaut).
+ * Articulated procedural rig (a hierarchy of joints, animated by the gait solver in controller.ts) in a modern lunar
+ * EVA suit following the pattern NASA documents for Apollo and Artemis suits: white thermal outer layer with ringed
+ * joints, a hard upper torso with a chest display and control unit, a portable life-support backpack (PLSS) with vents
+ * and umbilical hoses, a bubble helmet with a gold sun visor and helmet-mounted lights (as on modern EVA helmets; they
+ * glow when the torch is on), gloves with fingers, overshoes with treads, and a name tag. Geometry is simplified. Forward = −z, feet at y = 0, height ≈ 1.9 m with the helmet.
  * Segment lengths: thigh 0.44 + shin 0.42 + boot 0.06 = LEG_LENGTH 0.92 m (used for no-slide gait).
  */
 export interface AstronautHandle {
@@ -39,8 +42,23 @@ function Rings({ r, y, n = 3, mat }: { r: number; y: number; n?: number; mat: TH
   )
 }
 
-export const Astronaut = forwardRef<AstronautHandle, { visibleBody?: boolean }>(function Astronaut({ visibleBody = true }, ref) {
-  const m = useMemo(() => ({ suit: MAT.suit(), joint: MAT.suitJoint(), glove: MAT.glove(), boot: MAT.boot(), sole: MAT.sole(), visor: MAT.visor(), shell: MAT.helmetShell(), pack: MAT.suit(), metal: MAT.aluminium(), dark: MAT.darkMetal() }), [])
+/** the name tag texture (white on dark, like a suit name patch) */
+function nameTag(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64
+  const g = c.getContext('2d')!
+  g.fillStyle = '#1d2a44'; g.fillRect(0, 0, 256, 64)
+  g.strokeStyle = '#c9d4ea'; g.lineWidth = 4; g.strokeRect(4, 4, 248, 56)
+  g.fillStyle = '#ffffff'; g.font = 'bold 40px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('NEIL', 128, 34)
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace
+  return t
+}
+
+export const Astronaut = forwardRef<AstronautHandle, { visibleBody?: boolean; lamp?: boolean }>(function Astronaut({ visibleBody = true, lamp = false }, ref) {
+  const m = useMemo(() => ({ suit: MAT.suit(), joint: MAT.suitJoint(), glove: MAT.glove(), boot: MAT.boot(), sole: MAT.sole(), visor: MAT.visor(), shell: MAT.helmetShell(), pack: MAT.suit(), metal: MAT.aluminium(), dark: MAT.darkMetal(),
+    lens: new THREE.MeshStandardMaterial({ color: '#dfe6f2', emissive: '#f3f6ff', emissiveIntensity: 0, roughness: 0.2, metalness: 0.1 }),
+    tag: new THREE.MeshStandardMaterial({ map: nameTag(), roughness: 0.8 }) }), [])
+  m.lens.emissiveIntensity = lamp ? 2.2 : 0
   const root = useRef<THREE.Group>(null!)
   const hips = useRef<THREE.Group>(null!)
   const torso = useRef<THREE.Group>(null!)
@@ -90,6 +108,11 @@ export const Astronaut = forwardRef<AstronautHandle, { visibleBody?: boolean }>(
           <mesh position={[0, -0.005, -0.04]} material={m.sole} castShadow>
             <boxGeometry args={[0.16, 0.025, 0.31]} />
           </mesh>
+          {[-0.15, -0.09, -0.03, 0.03, 0.09].map((z) => (
+            <mesh key={z} position={[0, -0.02, z - 0.04]} material={m.dark}>
+              <boxGeometry args={[0.15, 0.012, 0.022]} />
+            </mesh>
+          ))}
         </group>
       </group>
     </group>
@@ -107,8 +130,16 @@ export const Astronaut = forwardRef<AstronautHandle, { visibleBody?: boolean }>(
         <mesh position={[0, -0.28, 0]} material={m.dark} castShadow>
           <cylinderGeometry args={[0.07, 0.07, 0.04, 14]} />
         </mesh>
-        <mesh position={[0, -0.36, -0.01]} material={m.glove} castShadow>
-          <boxGeometry args={[0.09, 0.13, 0.06]} />
+        <mesh position={[0, -0.34, -0.01]} material={m.glove} castShadow>
+          <boxGeometry args={[0.09, 0.09, 0.06]} />
+        </mesh>
+        {[-0.03, -0.01, 0.01, 0.03].map((x) => (
+          <mesh key={x} position={[x, -0.415, -0.012]} material={m.glove} castShadow>
+            <capsuleGeometry args={[0.009, 0.05, 3, 6]} />
+          </mesh>
+        ))}
+        <mesh position={[0.05 * -side, -0.37, -0.02]} rotation={[0, 0, 0.6 * side]} material={m.glove} castShadow>
+          <capsuleGeometry args={[0.01, 0.035, 3, 6]} />
         </mesh>
       </group>
     </group>
@@ -133,6 +164,22 @@ export const Astronaut = forwardRef<AstronautHandle, { visibleBody?: boolean }>(
             <mesh position={[0, 0.3, -0.24]} material={m.metal} castShadow>
               <boxGeometry args={[0.24, 0.12, 0.07]} />
             </mesh>
+            {/* name tag above the display: NEIL */}
+            <mesh position={[0.1, 0.42, -0.215]} rotation={[0.12, 0, 0]} material={m.tag}>
+              <planeGeometry args={[0.14, 0.035]} />
+            </mesh>
+            {/* umbilical hoses from the backpack to the chest unit */}
+            {[-1, 1].map((sd) => (
+              <mesh key={sd} position={[0.2 * sd, 0.18, -0.04]} rotation={[Math.PI / 2, 0, 0]} material={m.dark} castShadow>
+                <torusGeometry args={[0.16, 0.014, 6, 16, Math.PI * 0.9]} />
+              </mesh>
+            ))}
+            {/* backpack vents */}
+            {[0.06, 0.16, 0.26, 0.36].map((y) => (
+              <mesh key={y} position={[0, y + 0.02, 0.395]} material={m.dark}>
+                <boxGeometry args={[0.3, 0.025, 0.01]} />
+              </mesh>
+            ))}
             {/* PLSS backpack + OPS on top */}
             <mesh position={[0, 0.26, 0.28]} material={m.pack} castShadow>
               <boxGeometry args={[0.46, 0.62, 0.22]} />
@@ -160,6 +207,17 @@ export const Astronaut = forwardRef<AstronautHandle, { visibleBody?: boolean }>(
             <mesh position={[0, 0.1, 0.02]} material={m.suit} castShadow visible={visibleBody}>
               <sphereGeometry args={[0.212, 20, 14, Math.PI * 1.42, Math.PI * 1.16, 0, Math.PI * 0.62]} />
             </mesh>
+            {/* visor frame */}
+            <mesh position={[0, 0.1, 0]} rotation={[Math.PI / 2 - 0.1, 0, 0]} material={m.metal} visible={visibleBody}>
+              <torusGeometry args={[0.206, 0.008, 6, 32, Math.PI]} />
+            </mesh>
+            {/* helmet lights (the torch): a housing each side, the lens glows when it is on */}
+            {[-1, 1].map((sd) => (
+              <group key={sd} position={[0.205 * sd, 0.2, -0.04]} visible={visibleBody}>
+                <mesh material={m.metal} castShadow><boxGeometry args={[0.05, 0.06, 0.09]} /></mesh>
+                <mesh position={[0, 0, -0.047]} rotation={[Math.PI / 2, 0, 0]} material={m.lens}><cylinderGeometry args={[0.02, 0.02, 0.006, 14]} /></mesh>
+              </group>
+            ))}
           </group>
         </group>
       </group>

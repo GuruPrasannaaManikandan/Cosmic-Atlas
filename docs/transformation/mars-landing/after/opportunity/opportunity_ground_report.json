@@ -1,0 +1,373 @@
+{
+ "shots": {
+  "egress:set": {
+   "gapMin": 0.0,
+   "gapMax": 0.01,
+   "camGround": 1.978,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.176,
+   "sunUp": 0.863
+  },
+  "egress:close": {
+   "gapMin": 0.002,
+   "gapMax": 0.024,
+   "camGround": 1.2,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.178,
+   "sunUp": 0.865
+  },
+  "water:set": {
+   "gapMin": 0.001,
+   "gapMax": 0.01,
+   "camGround": 38.521,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.023,
+   "sunUp": 0.866
+  },
+  "water:close": {
+   "gapMin": 0.0,
+   "gapMax": 0.01,
+   "camGround": 1.2,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.354,
+   "sunUp": 0.865
+  },
+  "eagle-exit:set": {
+   "gapMin": -0.0,
+   "gapMax": 0.0,
+   "camGround": 58.702,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.017,
+   "sunUp": 0.862
+  },
+  "eagle-exit:close": {
+   "gapMin": -0.0,
+   "gapMax": 0.0,
+   "camGround": 3.11,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.194,
+   "sunUp": 0.844
+  },
+  "endurance:set": {
+   "gapMin": 0.0,
+   "gapMax": 0.003,
+   "camGround": 182.616,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.004,
+   "sunUp": 0.784
+  },
+  "endurance:close": {
+   "gapMin": 0.0,
+   "gapMax": 0.0,
+   "camGround": 3.167,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.177,
+   "sunUp": 0.767
+  },
+  "heat-shield-rock:set": {
+   "gapMin": -0.0,
+   "gapMax": 0.0,
+   "camGround": 42.291,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.021,
+   "sunUp": 0.818
+  },
+  "heat-shield-rock:close": {
+   "gapMin": -0.0,
+   "gapMax": 0.0,
+   "camGround": 2.519,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.294,
+   "sunUp": 0.852
+  },
+  "freed:set": {
+   "gapMin": -0.0,
+   "gapMax": 0.0,
+   "camGround": 22.792,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.035,
+   "sunUp": 0.839
+  },
+  "freed:close": {
+   "gapMin": -0.0,
+   "gapMax": 0.0,
+   "camGround": 1.9,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.29,
+   "sunUp": 0.825
+  },
+  "victoria-arrival:set": {
+   "gapMin": 0.0,
+   "gapMax": 0.007,
+   "camGround": 979.563,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.001,
+   "sunUp": 0.77
+  },
+  "victoria-arrival:close": {
+   "gapMin": 0.001,
+   "gapMax": 0.098,
+   "camGround": 9.103,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.145,
+   "sunUp": 0.832
+  },
+  "dust-2007:set": {
+   "gapMin": -0.0,
+   "gapMax": 0.063,
+   "camGround": 198.173,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.005,
+   "sunUp": 0.798
+  },
+  "dust-2007:close": {
+   "gapMin": 0.0,
+   "gapMax": 0.012,
+   "camGround": 3.976,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.126,
+   "sunUp": 0.804
+  },
+  "victoria-entry:set": {
+   "gapMin": 0.0,
+   "gapMax": 0.009,
+   "camGround": 521.502,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.002,
+   "sunUp": 0.831
+  },
+  "victoria-entry:close": {
+   "gapMin": -0.0,
+   "gapMax": 0.011,
+   "camGround": 4.391,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.157,
+   "sunUp": 0.767
+  },
+  "viking-record:set": {
+   "gapMin": 0.002,
+   "gapMax": 0.014,
+   "camGround": 168.158,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.005,
+   "sunUp": 0.767
+  },
+  "viking-record:close": {
+   "gapMin": 0,
+   "gapMax": 0.0,
+   "camGround": 4.528,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.125,
+   "sunUp": 0.847
+  },
+  "endeavour:set": {
+   "gapMin": -0.0,
+   "gapMax": 0.0,
+   "camGround": 1726.483,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.0,
+   "sunUp": 0.862
+  },
+  "endeavour:close": {
+   "gapMin": -0.0,
+   "gapMax": 0.0,
+   "camGround": 5.337,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.123,
+   "sunUp": 0.776
+  },
+  "lrv-record:set": {
+   "gapMin": -0.0,
+   "gapMax": 0.0,
+   "camGround": 317.501,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.003,
+   "sunUp": 0.84
+  },
+  "lrv-record:close": {
+   "gapMin": -0.0,
+   "gapMax": 0.0,
+   "camGround": 2.781,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.178,
+   "sunUp": 0.855
+  },
+  "solander:set": {
+   "gapMin": -0.0,
+   "gapMax": 0.0,
+   "camGround": 325.472,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.003,
+   "sunUp": 0.865
+  },
+  "solander:close": {
+   "gapMin": -0.0,
+   "gapMax": 0.0,
+   "camGround": 4.439,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.145,
+   "sunUp": 0.769
+  },
+  "marathon:set": {
+   "gapMin": -0.0,
+   "gapMax": 0.0,
+   "camGround": 323.317,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.003,
+   "sunUp": 0.834
+  },
+  "marathon:close": {
+   "gapMin": -0.0,
+   "gapMax": 0.0,
+   "camGround": 2.265,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.179,
+   "sunUp": 0.861
+  },
+  "steepest:set": {
+   "gapMin": 0.0,
+   "gapMax": 0.0,
+   "camGround": 288.34,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.004,
+   "sunUp": 0.791
+  },
+  "steepest:close": {
+   "gapMin": 0.001,
+   "gapMax": 0.037,
+   "camGround": 1.2,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.226,
+   "sunUp": 0.866
+  },
+  "perseverance-valley:set": {
+   "gapMin": -0.0,
+   "gapMax": 0.0,
+   "camGround": 255.423,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.004,
+   "sunUp": 0.866
+  },
+  "perseverance-valley:close": {
+   "gapMin": -0.0,
+   "gapMax": 0.0,
+   "camGround": 4.259,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.144,
+   "sunUp": 0.799
+  },
+  "last-contact:set": {
+   "gapMin": -0.0,
+   "gapMax": 0.0,
+   "camGround": 177.878,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.005,
+   "sunUp": 0.866
+  },
+  "last-contact:close": {
+   "gapMin": -0.0,
+   "gapMax": 0.0,
+   "camGround": 4.433,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.11,
+   "sunUp": 0.821
+  },
+  "end:set": {
+   "gapMin": -0.0,
+   "gapMax": 0.0,
+   "camGround": 271.602,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.003,
+   "sunUp": 0.861
+  },
+  "end:close": {
+   "gapMin": -0.0,
+   "gapMax": 0.0,
+   "camGround": 5.564,
+   "blocked": 0,
+   "inFrame": true,
+   "screen": 0.107,
+   "sunUp": 0.861
+  }
+ },
+ "checks": [
+  {
+   "check": "R1 the rover rests on the drawn ground at every milestone (no wheel below it; the carrying wheel touches: min gap <= 2 cm)",
+   "pass": true,
+   "detail": {
+    "minGap": 0.0,
+    "maxGap": 0.098
+   }
+  },
+  {
+   "check": "R2 no wheel floats far above the ground (max gap <= 25 cm, rigid model on rough ground)",
+   "pass": true,
+   "detail": {
+    "maxGap": 0.098
+   }
+  },
+  {
+   "check": "R3 the camera is never below or inside the drawn terrain (>= 1 m)",
+   "pass": true,
+   "detail": {
+    "minClearance": 1.2
+   }
+  },
+  {
+   "check": "R4 the rover is not hidden behind terrain in any shot",
+   "pass": true,
+   "detail": {}
+  },
+  {
+   "check": "R5 the rover is in the frame in every shot",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "check": "R6 the close shots show the rover clearly (>= 8 % of the screen height)",
+   "pass": true,
+   "detail": {}
+  },
+  {
+   "check": "R7 the surface milestones are lit (Sun above ~12 deg)",
+   "pass": true,
+   "detail": []
+  }
+ ],
+ "errors": []
+}

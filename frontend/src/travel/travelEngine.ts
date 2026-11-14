@@ -1,5 +1,5 @@
 /**
- * COSMIC ATLAS — High-Precision Astronomical Travel Engine
+ * Travel engine — camera flights between Solar System bodies (and the opening cinematic from the Milky Way overview)
  * Implements a formal state machine for cosmic navigation across 15 orders of magnitude:
  * 'idle' -> 'resolving_destination' -> 'preparing_scene' -> 'traveling' -> 'arriving' -> 'inspecting'
  * Supports smooth S-curve easing, intelligent category-specific framing, mid-flight retargeting,
@@ -181,7 +181,7 @@ let currentFlight: ActiveFlight | null = null
 /**
  * Initiates travel to any celestial landmark with full state machine lifecycle.
  */
-export function initiateTravel(id: string, ms: number, opts: { onArrive?: () => void; viewDistanceLy?: number; instant?: boolean } = {}) {
+export function initiateTravel(id: string, ms: number, opts: { onArrive?: () => void; viewDistanceLy?: number; instant?: boolean; durationSec?: number } = {}) {
   travelEngineState.phase = 'resolving_destination'
   travelEngineState.targetId = id
   travelEngineState.errorMsg = null
@@ -232,7 +232,8 @@ export function initiateTravel(id: string, ms: number, opts: { onArrive?: () => 
 
   // Duration from the actual departure distance (log of the zoom ratio, 3-11 s), divided by the user's
   // time-compression setting. This is a compressed, educational flight - the HUD shows the real light time.
-  const dur = travelDuration(d0, d1) / Math.max(0.25, travelSettings.speed)
+  // the opening cinematic sets its own, longer duration (it is a scene, not a jump)
+  const dur = opts.durationSec ?? travelDuration(d0, d1) / Math.max(0.25, travelSettings.speed)
   const fromId = nav.followId ?? nav.nearestId // the body being viewed, else the nearest one
   travelEngineState.fromName = fromId && BY_ID[fromId] && fromId !== id ? BY_ID[fromId].name : null
 

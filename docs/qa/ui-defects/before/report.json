@@ -1,0 +1,449 @@
+{
+ "base": "http://localhost:5173",
+ "views": {
+  "desktop": {
+   "horizontalOverflow": false,
+   "hero": {
+    "heading": "Abandoned but Not Forgotten",
+    "panelBg": "rgba(5, 9, 20, 0.9)",
+    "color": "rgb(255, 255, 255)"
+   },
+   "search_Mars": {
+    "rows": 10,
+    "rowsWithOverlap": 5,
+    "sample": [
+     {
+      "text": "\u25cfMarsPlanet Planet \u00b7 Fly To",
+      "h": 36,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25c9Curiosity \u2014 Gale crater (Bradbury Landing)Mars \u00b7 explore Mars Science Laboratory (Curiosi",
+      "h": 36,
+      "overlaps": [
+       [
+        "\u25c9",
+        "Mars \u00b7 explore Mars Science Laboratory ("
+       ],
+       [
+        "Curiosity \u2014 Gale crater (Bradbury Landin",
+        "Mars \u00b7 explore Mars Science Laboratory ("
+       ]
+      ],
+      "clipped": false
+     },
+     {
+      "text": "\u25c9InSight \u2014 Elysium PlanitiaMars \u00b7 explore InSight Landing Site \u00b7 Land",
+      "h": 36,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25c9Mars Pathfinder and Sojourner \u2014 Ares VallisMars \u00b7 explore Mars Pathfinder (with Sojourner",
+      "h": 36,
+      "overlaps": [
+       [
+        "\u25c9",
+        "Mars \u00b7 explore Mars Pathfinder (with Soj"
+       ],
+       [
+        "Mars Pathfinder and Sojourner \u2014 Ares Val",
+        "Mars \u00b7 explore Mars Pathfinder (with Soj"
+       ]
+      ],
+      "clipped": false
+     },
+     {
+      "text": "\u25c9Phoenix \u2014 Vastitas BorealisMars \u00b7 explore Phoenix Landing Site \u00b7 Land",
+      "h": 36,
+      "overlaps": [
+       [
+        "\u25c9",
+        "Mars \u00b7 explore Phoenix"
+       ],
+       [
+        "Phoenix \u2014 Vastitas Borealis",
+        "Mars \u00b7 explore Phoenix"
+       ]
+      ],
+      "clipped": false
+     }
+    ]
+   },
+   "search_Uranus": {
+    "rows": 7,
+    "rowsWithOverlap": 0,
+    "sample": [
+     {
+      "text": "\u25cfUranusPlanet Planet \u00b7 Fly To",
+      "h": 36,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25cbTitaniaMoon of Uranus Moon \u00b7 Fly To",
+      "h": 36,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25cbOberonMoon of Uranus Moon \u00b7 Fly To",
+      "h": 36,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25cbArielMoon of Uranus Moon \u00b7 Fly To",
+      "h": 36,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25cbMirandaMoon of Uranus Moon \u00b7 Fly To",
+      "h": 36,
+      "overlaps": [],
+      "clipped": false
+     }
+    ]
+   },
+   "reliveLayout": {
+    "readout": [
+     12,
+     655,
+     432,
+     780
+    ],
+    "card": [
+     10,
+     579.609375,
+     350,
+     796
+    ],
+    "overlap": true
+   },
+   "notification": {
+    "text": "import RefreshRuntime from \"/@react-refresh\"\nRefreshRuntime.injectIntoGlobalHook",
+    "rect": [
+     0,
+     0,
+     1440,
+     900
+    ],
+    "overlapsCards": 0,
+    "position": "static"
+   }
+  },
+  "tablet": {
+   "horizontalOverflow": false,
+   "hero": {
+    "heading": "Abandoned but Not Forgotten",
+    "panelBg": "rgba(5, 9, 20, 0.9)",
+    "color": "rgb(255, 255, 255)"
+   },
+   "search_Mars": {
+    "rows": 10,
+    "rowsWithOverlap": 5,
+    "sample": [
+     {
+      "text": "\u25cfMarsPlanet Planet \u00b7 Fly To",
+      "h": 36,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25c9Curiosity \u2014 Gale crater (Bradbury Landing)Mars \u00b7 explore Mars Science Laboratory (Curiosi",
+      "h": 36,
+      "overlaps": [
+       [
+        "\u25c9",
+        "Mars \u00b7 explore Mars Science Laboratory ("
+       ],
+       [
+        "Curiosity \u2014 Gale crater (Bradbury Landin",
+        "Mars \u00b7 explore Mars Science Laboratory ("
+       ]
+      ],
+      "clipped": false
+     },
+     {
+      "text": "\u25c9InSight \u2014 Elysium PlanitiaMars \u00b7 explore InSight Landing Site \u00b7 Land",
+      "h": 36,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25c9Mars Pathfinder and Sojourner \u2014 Ares VallisMars \u00b7 explore Mars Pathfinder (with Sojourner",
+      "h": 36,
+      "overlaps": [
+       [
+        "\u25c9",
+        "Mars \u00b7 explore Mars Pathfinder (with Soj"
+       ],
+       [
+        "Mars Pathfinder and Sojourner \u2014 Ares Val",
+        "Mars \u00b7 explore Mars Pathfinder (with Soj"
+       ]
+      ],
+      "clipped": false
+     },
+     {
+      "text": "\u25c9Phoenix \u2014 Vastitas BorealisMars \u00b7 explore Phoenix Landing Site \u00b7 Land",
+      "h": 36,
+      "overlaps": [
+       [
+        "\u25c9",
+        "Mars \u00b7 explore Phoenix"
+       ],
+       [
+        "Phoenix \u2014 Vastitas Borealis",
+        "Mars \u00b7 explore Phoenix"
+       ]
+      ],
+      "clipped": false
+     }
+    ]
+   },
+   "search_Uranus": {
+    "rows": 7,
+    "rowsWithOverlap": 0,
+    "sample": [
+     {
+      "text": "\u25cfUranusPlanet Planet \u00b7 Fly To",
+      "h": 36,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25cbTitaniaMoon of Uranus Moon \u00b7 Fly To",
+      "h": 36,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25cbOberonMoon of Uranus Moon \u00b7 Fly To",
+      "h": 36,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25cbArielMoon of Uranus Moon \u00b7 Fly To",
+      "h": 36,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25cbMirandaMoon of Uranus Moon \u00b7 Fly To",
+      "h": 36,
+      "overlaps": [],
+      "clipped": false
+     }
+    ]
+   },
+   "reliveLayout": {
+    "readout": [
+     12,
+     779,
+     432,
+     904
+    ],
+    "card": [
+     8,
+     711.609375,
+     348,
+     928
+    ],
+    "overlap": true
+   },
+   "notification": {
+    "text": "import RefreshRuntime from \"/@react-refresh\"\nRefreshRuntime.injectIntoGlobalHook",
+    "rect": [
+     0,
+     0,
+     768,
+     1024
+    ],
+    "overlapsCards": 0,
+    "position": "static"
+   }
+  },
+  "phone": {
+   "horizontalOverflow": false,
+   "hero": {
+    "heading": "Abandoned but Not Forgotten",
+    "panelBg": "rgba(5, 9, 20, 0.9)",
+    "color": "rgb(255, 255, 255)"
+   },
+   "search_Mars": {
+    "rows": 10,
+    "rowsWithOverlap": 9,
+    "sample": [
+     {
+      "text": "\u25cfMarsPlanet Planet \u00b7 Fly To",
+      "h": 36,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25c9Curiosity \u2014 Gale crater (Bradbury Landing)Mars \u00b7 explore Mars Science Laboratory (Curiosi",
+      "h": 36,
+      "overlaps": [
+       [
+        "\u25c9",
+        "Curiosity \u2014 Gale crater (Bradbury Landin"
+       ],
+       [
+        "Curiosity \u2014 Gale crater (Bradbury Landin",
+        "Mars \u00b7 explore Mars Science Laboratory ("
+       ]
+      ],
+      "clipped": false
+     },
+     {
+      "text": "\u25c9InSight \u2014 Elysium PlanitiaMars \u00b7 explore InSight Landing Site \u00b7 Land",
+      "h": 36,
+      "overlaps": [
+       [
+        "\u25c9",
+        "InSight \u2014 Elysium Planitia"
+       ],
+       [
+        "InSight \u2014 Elysium Planitia",
+        "Mars \u00b7 explore InSight"
+       ]
+      ],
+      "clipped": false
+     },
+     {
+      "text": "\u25c9Mars Pathfinder and Sojourner \u2014 Ares VallisMars \u00b7 explore Mars Pathfinder (with Sojourner",
+      "h": 36,
+      "overlaps": [
+       [
+        "\u25c9",
+        "Mars Pathfinder and Sojourner \u2014 Ares Val"
+       ],
+       [
+        "Mars Pathfinder and Sojourner \u2014 Ares Val",
+        "Mars \u00b7 explore Mars Pathfinder (with Soj"
+       ]
+      ],
+      "clipped": false
+     },
+     {
+      "text": "\u25c9Phoenix \u2014 Vastitas BorealisMars \u00b7 explore Phoenix Landing Site \u00b7 Land",
+      "h": 36,
+      "overlaps": [
+       [
+        "\u25c9",
+        "Phoenix \u2014 Vastitas Borealis"
+       ],
+       [
+        "Phoenix \u2014 Vastitas Borealis",
+        "Mars \u00b7 explore Phoenix"
+       ]
+      ],
+      "clipped": false
+     }
+    ]
+   },
+   "search_Uranus": {
+    "rows": 7,
+    "rowsWithOverlap": 6,
+    "sample": [
+     {
+      "text": "\u25cfUranusPlanet Planet \u00b7 Fly To",
+      "h": 36,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25cbTitaniaMoon of Uranus Moon \u00b7 Fly To",
+      "h": 36,
+      "overlaps": [
+       [
+        "\u25cb",
+        "Moon of Uranus"
+       ],
+       [
+        "Titania",
+        "Moon of Uranus"
+       ]
+      ],
+      "clipped": false
+     },
+     {
+      "text": "\u25cbOberonMoon of Uranus Moon \u00b7 Fly To",
+      "h": 36,
+      "overlaps": [
+       [
+        "\u25cb",
+        "Moon of Uranus"
+       ],
+       [
+        "Oberon",
+        "Moon of Uranus"
+       ]
+      ],
+      "clipped": false
+     },
+     {
+      "text": "\u25cbArielMoon of Uranus Moon \u00b7 Fly To",
+      "h": 36,
+      "overlaps": [
+       [
+        "\u25cb",
+        "Moon of Uranus"
+       ],
+       [
+        "Ariel",
+        "Moon of Uranus"
+       ]
+      ],
+      "clipped": false
+     },
+     {
+      "text": "\u25cbMirandaMoon of Uranus Moon \u00b7 Fly To",
+      "h": 36,
+      "overlaps": [
+       [
+        "\u25cb",
+        "Moon of Uranus"
+       ],
+       [
+        "Miranda",
+        "Moon of Uranus"
+       ]
+      ],
+      "clipped": false
+     }
+    ]
+   },
+   "reliveLayout": {
+    "readout": [
+     12,
+     519,
+     215,
+     680
+    ],
+    "card": [
+     8,
+     560.609375,
+     382,
+     752
+    ],
+    "overlap": true
+   },
+   "notification": {
+    "text": "import RefreshRuntime from \"/@react-refresh\"\nRefreshRuntime.injectIntoGlobalHook",
+    "rect": [
+     0,
+     0,
+     390,
+     844
+    ],
+    "overlapsCards": 0,
+    "position": "static"
+   }
+  }
+ }
+}

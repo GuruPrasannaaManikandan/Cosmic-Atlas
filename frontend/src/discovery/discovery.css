@@ -41,3 +41,10 @@
   .dc-vrow .btn, .dc-landmark .btn { margin-left: 0; }
   .cr-specs > div { grid-template-columns: 1fr; gap: 0; }
 }
+
+/* plain explanation first; the sourced record is one click away */
+.component-record .cr-plain { font-size: 14.5px; line-height: 1.55; color: #fff; margin: 6px 0 8px; }
+.component-record .cr-more > summary { cursor: pointer; color: var(--cy, #67e8f9); font-size: 12.5px; margin: 4px 0; }
+.component-record .cr-more[open] > summary { margin-bottom: 8px; }
+.discovery-plain { font-size: 14px; line-height: 1.55; color: #fff; margin: 4px 0 10px; }
+.surf-prompt-plain { display: block; font-size: 12.5px; color: var(--txt-dim, #cad7f2); max-width: 420px; margin-top: 2px; font-weight: 400; }

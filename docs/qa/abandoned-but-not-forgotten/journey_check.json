@@ -36,9 +36,16 @@
    }
   },
   {
-   "check": "M05 Mars arrival sequence plays",
+   "check": "M05 the expedition landed and deployed the rover before the surface opened",
    "pass": true,
-   "detail": null
+   "detail": {
+    "stage": "idle",
+    "dest": null,
+    "siteId": "victoria-crater",
+    "progress": 1,
+    "direction": null,
+    "set": null
+   }
   },
   {
    "check": "M06 arrival ends in exploration",
@@ -53,7 +60,7 @@
   {
    "check": "M07 W drives the rover forward",
    "pass": true,
-   "detail": "10.12 m"
+   "detail": "9.82 m"
   },
   {
    "check": "M07 W does not rotate the camera",
@@ -100,7 +107,7 @@
   {
    "check": "M09 the rover cannot drive through Opportunity",
    "pass": true,
-   "detail": "2.96 m"
+   "detail": "3.00 m"
   },
   {
    "check": "M10 E opens Opportunity's record",
@@ -130,7 +137,7 @@
   {
    "check": "M15 Opportunity moves through its recorded sols",
    "pass": true,
-   "detail": "sol 951 -> 1010"
+   "detail": "sol 951 -> 1013"
   },
   {
    "check": "M15 event jump: 'Into Victoria crater' moves the replay to sol ~1291",
@@ -151,7 +158,7 @@
     "heading": 0.0,
     "camYawOffset": 0.0,
     "camPitch": 0.0,
-    "camDist": 0
+    "camDist": 0.0
    }
   },
   {
@@ -173,6 +180,11 @@
    "detail": null
   },
   {
+   "check": "M17 first Esc closes the full record back to the card",
+   "pass": true,
+   "detail": null
+  },
+  {
    "check": "M17 exploration resumes from the same spot",
    "pass": true,
    "detail": null
@@ -187,10 +199,15 @@
      1366,
      768
     ],
-    "drawCalls": 155,
-    "triangles": 221297,
+    "drawCalls": 575,
+    "triangles": 2475550,
     "profile": "balanced"
    }
+  },
+  {
+   "check": "M-depart Return to orbit plays the THEIA departure (drive back, board, liftoff)",
+   "pass": true,
+   "detail": null
   },
   {
    "check": "M-exit Return to orbit leaves Mars and destroys the Unity player",
@@ -244,7 +261,7 @@
   }
  ],
  "metrics": {
-  "unityLoadMs": 1264.800000000745,
+  "unityLoadMs": 1515.3999999994412,
   "ready": {
    "device": "ANGLE (Intel, Intel(R) Arc(TM) Graphics (0x00007D55) Direct3D11 vs_5_0 ps_5_0, D3D11)",
    "profile": "balanced",
@@ -280,7 +297,7 @@
     "visible": true
    }
   },
-  "driveToOpportunitySec": 24.6,
+  "driveToOpportunitySec": 21.3,
   "c4EmbeddedFrame": {
    "msP50": 17,
    "msP95": 17,
@@ -288,8 +305,8 @@
     1366,
     768
    ],
-   "drawCalls": 155,
-   "triangles": 221297,
+   "drawCalls": 575,
+   "triangles": 2475550,
    "profile": "balanced"
   }
  },
@@ -298,7 +315,6 @@
   "m02_expedition_departure.png",
   "m03_expedition_cruise.png",
   "m04_expedition_approach.png",
-  "m05_mars_arrival_descent.png",
   "m06_mars_surface_explore.png",
   "m07_approach_opportunity.png",
   "m08_record_overview.png",

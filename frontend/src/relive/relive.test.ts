@@ -1,13 +1,17 @@
+import { OPP_LANDING_EN } from './marsSurfaceData'
 import { describe, expect, it } from 'vitest'
 import { APOLLO_11, get } from './scripts/apollo11'
 import { OPPORTUNITY, MER_LANDING, MER_ENTRY } from './scripts/opportunity'
+import { PARKER, PARKER_INSTRUMENTS } from './scripts/parker'
+import { JUNO } from './scripts/juno'
+import { CASSINI } from './scripts/cassini'
 import { SOURCES } from '../missions/sources'
 import { eventIndexAt, eventsCrossed, formatMet, metAt, phaseAt, playAt, playLength, rateAt, sampleTrack, shotAt, validateScript } from './timeline'
 import { frameAt, merTransferAngleDeg, _test } from './flight'
 import { R_EARTH, R_MOON, v3 } from './geo'
 import { RELIVE_SCRIPTS } from './player'
 
-const SCRIPTS = [APOLLO_11, OPPORTUNITY]
+const SCRIPTS = [APOLLO_11, OPPORTUNITY, PARKER, JUNO, CASSINI]
 const NMI = 1852
 
 describe('Relive Mission scripts: honesty contract', () => {
@@ -50,18 +54,23 @@ describe('Relive Mission scripts: honesty contract', () => {
     expect(odd.map((e) => e.id)).toEqual(['mains'])
   })
 
-  it('Opportunity: first impact 04:55 UTC 25 Jan 2004 and egress 11:01 UTC 31 Jan 2004 (PDS); entry six minutes earlier', () => {
+  it('Opportunity: first impact 04:55 UTC 25 Jan 2004 and egress 11:01 UTC 31 Jan 2004 (PDS); EDL intervals as reconstructed', () => {
     expect(new Date(OPPORTUNITY.epochMs + MER_LANDING * 1000).toISOString()).toBe('2004-01-25T04:55:00.000Z')
-    expect(MER_LANDING - MER_ENTRY).toBe(360)
+    // entry: the reconstructed RAD time (336.3 s) + the predicted RAD-to-impact time (4.9 s) before first impact —
+    // consistent with PDS's rounded "six minutes prior to landing"
+    expect(MER_LANDING - MER_ENTRY).toBeCloseTo(341.2, 6)
+    expect(Math.abs(MER_LANDING - MER_ENTRY - 360)).toBeLessThan(30)
     const eg = OPPORTUNITY.events.find((e) => e.id === 'egress')!
     expect(new Date(OPPORTUNITY.epochMs + eg.t * 1000).toISOString()).toBe('2004-01-31T11:01:00.000Z')
-    const hs = OPPORTUNITY.events.find((e) => e.id === 'heatshield')!, ch = OPPORTUNITY.events.find((e) => e.id === 'chute')!
-    expect(hs.t - ch.t).toBe(20) // PDS: ~20 s after the parachute
-    expect(OPPORTUNITY.events.find((e) => e.id === 'lander-sep')!.t - hs.t).toBe(10)
+    const t = (id: string) => OPPORTUNITY.events.find((e) => e.id === id)!.t - MER_ENTRY
+    expect(t('chute')).toBeCloseTo(250.3, 6) // Desai & Knocke 2004, reconstructed
+    expect(t('heatshield') - t('chute')).toBeCloseTo(20, 6) // PDS: ~20 s after the parachute
+    expect(t('lander-sep') - t('heatshield')).toBeCloseTo(10, 6) // PDS: ~10 s later
+    expect(t('rad') - t('chute')).toBeCloseTo(86, 6)
   })
 
   it('the registry exposes both scripts', () => {
-    expect(Object.keys(RELIVE_SCRIPTS).sort()).toEqual(['apollo-11', 'mer-opportunity'])
+    expect(Object.keys(RELIVE_SCRIPTS).sort()).toEqual(['apollo-11', 'cassini', 'juno', 'mer-opportunity', 'parker-solar-probe'])
   })
 })
 
@@ -137,7 +146,7 @@ describe('flight model: built from the published values', () => {
   })
 
   it('every frame is finite across both missions', () => {
-    for (const s of SCRIPTS) {
+    for (const s of SCRIPTS.filter((x) => x.renderer !== 'unity')) {
       const L = playLength(s.segments)
       for (let u = 0; u <= L; u += 0.37) {
         const t = metAt(s.segments, u)
@@ -162,7 +171,9 @@ describe('flight model: built from the published values', () => {
     expect(merTransferAngleDeg()).toBeGreaterThan(90)
     const rest = frameAt('mer-opportunity', MER_LANDING + 3600)
     expect(rest.env).toBe('mars-local')
-    expect(Math.hypot(rest.focus[0], rest.focus[2])).toBeLessThan(2)
+    // Eagle crater = the traverse origin, placed in the Victoria terrain package's frame (x east, z south)
+    expect(Math.hypot(rest.focus[0] - OPP_LANDING_EN[0], rest.focus[2] + OPP_LANDING_EN[1])).toBeLessThan(2)
+    expect(rest.site?.pkg).toBe('victoria')
     const eg = OPPORTUNITY.events.find((e) => e.id === 'egress')!.t
     const f = frameAt('mer-opportunity', eg)
     expect(f.objects.some((o) => o.model === 'mer-rover')).toBe(true)

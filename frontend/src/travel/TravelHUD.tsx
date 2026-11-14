@@ -149,7 +149,7 @@ export function TravelHUD() {
           <button
             className="btn primary"
             onClick={() => useStore.getState().exitTravelMode()}
-            title="Exit spacecraft and return to Observatory Explorer (Esc)"
+            title="Exit spacecraft and return to the Solar System explorer (Esc)"
           >
             ↩ Exit to Explore
           </button>

@@ -1,0 +1,720 @@
+{
+ "checks": [
+  {
+   "check": "A0 Victoria scene ready (built-in mode)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "A1 the CTX rings around the tile are loaded and built (horizon 24 m, far 200 m)",
+   "pass": true,
+   "detail": {
+    "horizon": {
+     "triangles": 1083858,
+     "chunks": 36,
+     "width": 751,
+     "height": 751
+    },
+    "far": {
+     "triangles": 181094,
+     "chunks": 9,
+     "width": 301,
+     "height": 301
+    },
+    "fogEnd": 110000,
+    "farClip": 90000,
+    "tileStride": 2
+   }
+  },
+  {
+   "check": "A2 no void below the horizon in four directions (near-black pixels < 1 %)",
+   "pass": true,
+   "detail": {
+    "north": 0.0059,
+    "west": 0.0019,
+    "south": 0.0019,
+    "east": 0.0052
+   }
+  },
+  {
+   "check": "A3 frame time with the rings (Balanced profile, p50 <= 33 ms)",
+   "pass": true,
+   "detail": {
+    "msP50": 17,
+    "msP95": 17,
+    "triangles": 1816720,
+    "drawCalls": 454,
+    "profile": "balanced"
+   }
+  },
+  {
+   "check": "B1 the unified map opens (M)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "B2 nearby destinations listed: hardware and the carrier",
+   "pass": true,
+   "detail": [
+    "opportunity-rover",
+    "carrier"
+   ]
+  },
+  {
+   "check": "B3 the guide target is kept in the session",
+   "pass": true,
+   "detail": {
+    "victoria-crater": {
+     "kind": "hardware",
+     "id": "opportunity-rover",
+     "label": "Opportunity rover",
+     "x": -403.2200012207031,
+     "z": 134.2899932861328,
+     "radius": 12
+    }
+   }
+  },
+  {
+   "check": "B4 the guide chip shows target, distance and direction",
+   "pass": true,
+   "detail": "\u25b2\nTo Opportunity rover \u00b7 92 m \u00b7 right 160\u00b0\nmap\n\u2715"
+  },
+  {
+   "check": "B5 driving with the guide reaches the target and the arrival notice shows",
+   "pass": true,
+   "detail": {
+    "from_m": 91.9,
+    "to_m": 6.5
+   }
+  },
+  {
+   "check": "B6 the guide clears on arrival",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "B7 near the hardware the compact contextual card appears (name, mission, purpose, actions)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "D1 E opens the compact record card (inspect mode)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "F1 no persistent side window while inspecting (full record only on demand)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "F2 the card leaves the centre of the view free (top below 55 % of the height)",
+   "pass": true,
+   "detail": {
+    "top": 649,
+    "bottom": 886,
+    "h": 900,
+    "w": 620,
+    "W": 1600
+   }
+  },
+  {
+   "check": "F3 View details opens the full record on demand",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "F4 Esc closes the details and returns to the card",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "D2 Relive the mission opens the replay",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "D3 no persistent timeline side column in the replay",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "D4 beats are only those inside the recorded span (sourced + the data bounds)",
+   "pass": true,
+   "detail": [
+    "The recorded drives at Victoria begin",
+    "Arrival at Victoria crater",
+    "Dust storms",
+    "Into Victoria crater",
+    "The last recorded drive in this scene"
+   ]
+  },
+  {
+   "check": "D5 play: Opportunity moves along its recorded sols",
+   "pass": true,
+   "detail": "973 -> 1011"
+  },
+  {
+   "check": "D6 pause holds the scene",
+   "pass": true,
+   "detail": "1012.44 / 1012.44"
+  },
+  {
+   "check": "D7 resume continues from where it paused",
+   "pass": true,
+   "detail": "1012.4 -> 1033.7"
+  },
+  {
+   "check": "D8 selecting 'Into Victoria crater' moves the scene to sol ~1291 and shows its narrative",
+   "pass": true,
+   "detail": {
+    "sol": 1291,
+    "card": "sol 1291 \u00b7 11 September 2007\nMilestones\nMission record\nInto Victoria crater\n\nOpportunity drove into Victoria crater. [NA"
+   }
+  },
+  {
+   "check": "D9 next / previous move between beats and the scene follows",
+   "pass": true,
+   "detail": {
+    "beats": [
+     "mer-opportunity-m5",
+     "drives-end",
+     "mer-opportunity-m5"
+    ],
+    "sols": [
+     1291,
+     1686
+    ]
+   }
+  },
+  {
+   "check": "D10 the whole mission story (all dated events) opens on demand from the replay",
+   "pass": true,
+   "detail": 14
+  },
+  {
+   "check": "D11 Go back to present restores the exact pose",
+   "pass": true,
+   "detail": {
+    "x": 0.0,
+    "z": 0.0,
+    "heading": 0.0,
+    "camYawOffset": 0.0,
+    "camPitch": 0.0,
+    "camDist": 0.0
+   }
+  },
+  {
+   "check": "C1 the Mars layer shows every explorable landing site",
+   "pass": true,
+   "detail": [
+    "victoria-crater",
+    "mars-viking-1",
+    "mars-viking-2",
+    "mars-pathfinder",
+    "mars-spirit",
+    "mars-phoenix",
+    "mars-curiosity",
+    "mars-insight"
+   ]
+  },
+  {
+   "check": "C2 the site card gives distance and hop time from here",
+   "pass": true,
+   "detail": "ROVER MISSION \u00b7 SPIRIT (MER-A)\nSpirit (MER-A)\n\nGusev crater \u00b7 14.57\u00b0S, 175.48\u00b0E \u00b7 landed 2004-01-03\n\nSpirit rover \u00b7 MER-A lander (Columbia Memorial Station) \u00b7 B"
+  },
+  {
+   "check": "C3 the transport interface explains the hop before it starts",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "C4 THEIA drives back and boards; the carrier lifts off (Unity departure)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "C5 the carrier hop flight plays (surface-to-surface, conceptual)",
+   "pass": true,
+   "detail": "expedition-mars-hop-victoria-crater-mars-spirit"
+  },
+  {
+   "check": "C6 the destination player loads behind the flight",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "C7 the carrier lands at Spirit and THEIA drives out",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "C8 the surface was never left: no orbit exit, no cut to the orbital view",
+   "pass": true,
+   "detail": {
+    "nullSurface": 0,
+    "samples": 392,
+    "sites": [
+     "victoria-crater",
+     "mars-spirit"
+    ]
+   }
+  },
+  {
+   "check": "C9 the session records both visits and the hop",
+   "pass": true,
+   "detail": {
+    "visited": [
+     "victoria-crater",
+     "mars-spirit"
+    ],
+    "journey": [
+     {
+      "from": "victoria-crater",
+      "to": "mars-spirit",
+      "at": 1794582739220,
+      "km": 9682.846733164564
+     }
+    ]
+   }
+  },
+  {
+   "check": "E1 mer-opportunity: chaptered story with a dated timeline, every line sourced",
+   "pass": true,
+   "detail": {
+    "chapters": [
+     "intro",
+     "journey",
+     "edl",
+     "science",
+     "discoveries",
+     "milestones",
+     "challenges",
+     "conclusion",
+     "legacy"
+    ],
+    "timeline": 14,
+    "unsourced": [
+     "deployment"
+    ]
+   }
+  },
+  {
+   "check": "E1 viking-1: chaptered story with a dated timeline, every line sourced",
+   "pass": true,
+   "detail": {
+    "chapters": [
+     "intro",
+     "journey",
+     "edl",
+     "science",
+     "discoveries",
+     "challenges",
+     "conclusion",
+     "legacy"
+    ],
+    "timeline": 5,
+    "unsourced": [
+     "deployment",
+     "milestones"
+    ]
+   }
+  },
+  {
+   "check": "E1 viking-2: chaptered story with a dated timeline, every line sourced",
+   "pass": true,
+   "detail": {
+    "chapters": [
+     "intro",
+     "journey",
+     "edl",
+     "science",
+     "discoveries",
+     "milestones",
+     "conclusion",
+     "legacy"
+    ],
+    "timeline": 9,
+    "unsourced": [
+     "deployment",
+     "challenges"
+    ]
+   }
+  },
+  {
+   "check": "E1 mars-pathfinder: chaptered story with a dated timeline, every line sourced",
+   "pass": true,
+   "detail": {
+    "chapters": [
+     "intro",
+     "journey",
+     "edl",
+     "deployment",
+     "science",
+     "discoveries",
+     "milestones",
+     "conclusion",
+     "legacy"
+    ],
+    "timeline": 6,
+    "unsourced": [
+     "challenges"
+    ]
+   }
+  },
+  {
+   "check": "E1 mer-spirit: chaptered story with a dated timeline, every line sourced",
+   "pass": true,
+   "detail": {
+    "chapters": [
+     "intro",
+     "journey",
+     "edl",
+     "deployment",
+     "science",
+     "discoveries",
+     "milestones",
+     "challenges",
+     "conclusion",
+     "legacy"
+    ],
+    "timeline": 15,
+    "unsourced": []
+   }
+  },
+  {
+   "check": "E1 phoenix: chaptered story with a dated timeline, every line sourced",
+   "pass": true,
+   "detail": {
+    "chapters": [
+     "intro",
+     "journey",
+     "edl",
+     "science",
+     "discoveries",
+     "conclusion",
+     "legacy"
+    ],
+    "timeline": 6,
+    "unsourced": [
+     "deployment",
+     "milestones",
+     "challenges"
+    ]
+   }
+  },
+  {
+   "check": "E1 msl-curiosity: chaptered story with a dated timeline, every line sourced",
+   "pass": true,
+   "detail": {
+    "chapters": [
+     "intro",
+     "journey",
+     "edl",
+     "science",
+     "discoveries",
+     "milestones",
+     "conclusion",
+     "legacy"
+    ],
+    "timeline": 3,
+    "unsourced": [
+     "deployment",
+     "challenges"
+    ]
+   }
+  },
+  {
+   "check": "E1 insight: chaptered story with a dated timeline, every line sourced",
+   "pass": true,
+   "detail": {
+    "chapters": [
+     "intro",
+     "journey",
+     "edl",
+     "deployment",
+     "science",
+     "discoveries",
+     "challenges",
+     "conclusion"
+    ],
+    "timeline": 4,
+    "unsourced": [
+     "milestones",
+     "legacy"
+    ]
+   }
+  },
+  {
+   "check": "E2 stationary landers stay landers (Viking 1, Viking 2, Phoenix, InSight)",
+   "pass": true,
+   "detail": {
+    "mer-opportunity": "rover",
+    "viking-1": "lander",
+    "viking-2": "lander",
+    "mars-pathfinder": "rover",
+    "mer-spirit": "rover",
+    "phoenix": "lander",
+    "msl-curiosity": "rover",
+    "insight": "lander"
+   }
+  },
+  {
+   "check": "E3 Mars missions without a scene are reported, not faked (Perseverance)",
+   "pass": true,
+   "detail": [
+    {
+     "missionId": "mars-2020",
+     "name": "Mars 2020 (Perseverance and Ingenuity)",
+     "reason": "No sourced landing coordinate in the catalogue yet, so it is not placed on the map."
+    }
+   ]
+  },
+  {
+   "check": "E4 Spirit's card lists only Spirit's own parts (no other mission's instruments)",
+   "pass": true,
+   "detail": [
+    "Pancam",
+    "Navigation cameras",
+    "Mini-TES",
+    "Hazard-avoidance cameras",
+    "Robotic arm (Instrument Deployment Device)",
+    "APXS",
+    "M\u00f6ssbauer spectrometer",
+    "Microscopic Imager",
+    "Rock Abrasion Tool",
+    "Solar array",
+    "Rocker-bogie suspension and wheels",
+    "Antennas"
+   ]
+  },
+  {
+   "check": "F5 the story sheet stays under 55 % of the screen height (the scene stays visible)",
+   "pass": true,
+   "detail": {
+    "h": 224.1875,
+    "H": 900
+   }
+  },
+  {
+   "check": "no console / page errors",
+   "pass": true,
+   "detail": []
+  }
+ ],
+ "metrics": {
+  "victoriaSurroundings": {
+   "horizon": {
+    "triangles": 1083858,
+    "chunks": 36,
+    "width": 751,
+    "height": 751
+   },
+   "far": {
+    "triangles": 181094,
+    "chunks": 9,
+    "width": 301,
+    "height": 301
+   },
+   "fogEnd": 110000,
+   "farClip": 90000,
+   "tileStride": 2
+  },
+  "victoriaVoidFraction": {
+   "north": 0.0059,
+   "west": 0.0019,
+   "south": 0.0019,
+   "east": 0.0052
+  },
+  "victoriaFrame": {
+   "profile": "balanced",
+   "msP50": 17,
+   "msP95": 17,
+   "msP99": 17,
+   "width": 1600,
+   "height": 900,
+   "drawCalls": 454,
+   "triangles": 1816720,
+   "setPass": 53,
+   "rebases": 0,
+   "pathT": 0,
+   "msMax": 17,
+   "gcUsedMB": 33.21484375,
+   "gcReservedMB": 169.11328125,
+   "totalUsedMB": 114.59261226654053,
+   "rockInstances": 4084,
+   "rockDrawCalls": 84,
+   "rockTrianglesM": 0.593024,
+   "rockRebuildMaxMs": 0.5
+  },
+  "stories": [
+   {
+    "site": "victoria-crater",
+    "mission": "mer-opportunity",
+    "mode": "rover",
+    "chapters": [
+     "intro",
+     "journey",
+     "edl",
+     "science",
+     "discoveries",
+     "milestones",
+     "challenges",
+     "conclusion",
+     "legacy"
+    ],
+    "timeline": 14,
+    "unsourcedLines": 0,
+    "unsourced": [
+     "deployment"
+    ]
+   },
+   {
+    "site": "mars-viking-1",
+    "mission": "viking-1",
+    "mode": "lander",
+    "chapters": [
+     "intro",
+     "journey",
+     "edl",
+     "science",
+     "discoveries",
+     "challenges",
+     "conclusion",
+     "legacy"
+    ],
+    "timeline": 5,
+    "unsourcedLines": 0,
+    "unsourced": [
+     "deployment",
+     "milestones"
+    ]
+   },
+   {
+    "site": "mars-viking-2",
+    "mission": "viking-2",
+    "mode": "lander",
+    "chapters": [
+     "intro",
+     "journey",
+     "edl",
+     "science",
+     "discoveries",
+     "milestones",
+     "conclusion",
+     "legacy"
+    ],
+    "timeline": 9,
+    "unsourcedLines": 0,
+    "unsourced": [
+     "deployment",
+     "challenges"
+    ]
+   },
+   {
+    "site": "mars-pathfinder",
+    "mission": "mars-pathfinder",
+    "mode": "rover",
+    "chapters": [
+     "intro",
+     "journey",
+     "edl",
+     "deployment",
+     "science",
+     "discoveries",
+     "milestones",
+     "conclusion",
+     "legacy"
+    ],
+    "timeline": 6,
+    "unsourcedLines": 0,
+    "unsourced": [
+     "challenges"
+    ]
+   },
+   {
+    "site": "mars-spirit",
+    "mission": "mer-spirit",
+    "mode": "rover",
+    "chapters": [
+     "intro",
+     "journey",
+     "edl",
+     "deployment",
+     "science",
+     "discoveries",
+     "milestones",
+     "challenges",
+     "conclusion",
+     "legacy"
+    ],
+    "timeline": 15,
+    "unsourcedLines": 0,
+    "unsourced": []
+   },
+   {
+    "site": "mars-phoenix",
+    "mission": "phoenix",
+    "mode": "lander",
+    "chapters": [
+     "intro",
+     "journey",
+     "edl",
+     "science",
+     "discoveries",
+     "conclusion",
+     "legacy"
+    ],
+    "timeline": 6,
+    "unsourcedLines": 0,
+    "unsourced": [
+     "deployment",
+     "milestones",
+     "challenges"
+    ]
+   },
+   {
+    "site": "mars-curiosity",
+    "mission": "msl-curiosity",
+    "mode": "rover",
+    "chapters": [
+     "intro",
+     "journey",
+     "edl",
+     "science",
+     "discoveries",
+     "milestones",
+     "conclusion",
+     "legacy"
+    ],
+    "timeline": 3,
+    "unsourcedLines": 0,
+    "unsourced": [
+     "deployment",
+     "challenges"
+    ]
+   },
+   {
+    "site": "mars-insight",
+    "mission": "insight",
+    "mode": "lander",
+    "chapters": [
+     "intro",
+     "journey",
+     "edl",
+     "deployment",
+     "science",
+     "discoveries",
+     "challenges",
+     "conclusion"
+    ],
+    "timeline": 4,
+    "unsourcedLines": 0,
+    "unsourced": [
+     "milestones",
+     "legacy"
+    ]
+   }
+  ]
+ }
+}

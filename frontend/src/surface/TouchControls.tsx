@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { virtualInput } from './SurfaceScene'
+import { virtualInput } from '../input/virtualInput'
 
 /** true on phones / tablets (coarse PRIMARY pointer) */
 export function useTouchDevice() {

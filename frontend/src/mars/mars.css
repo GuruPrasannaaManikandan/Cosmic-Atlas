@@ -11,7 +11,7 @@
 .mars-scene-note { max-width: 420px; cursor: pointer; font: inherit; color: inherit; text-align: center; }
 .mars-scene-note[data-open='off'] { opacity: 0.85; padding-inline: 10px; }
 /* bright Martian ground: the shared provenance / key-hint text needs a backing to stay legible */
-.mars-root .surf-provenance { color: #e2e8f0; opacity: 1; background: rgba(6, 10, 20, 0.62); border-radius: 6px; padding: 4px 10px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
+.mars-root .surf-provenance { color: #e2e8f0; opacity: 1; background: rgba(6, 10, 20, 0.7); border-radius: 6px; padding: 0 10px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
 .mars-root .surf-keys { color: #e2e8f0; background: rgba(6, 10, 20, 0.62); border-radius: 6px; padding: 2px 10px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
 .mars-telemetry { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: var(--r-sm); background: rgba(6, 10, 20, 0.72); border: 1px solid var(--line); pointer-events: auto; min-width: 210px; }
 .mars-telemetry .eyebrow { font-size: 10px; color: #fdba74; letter-spacing: 0.12em; }
@@ -50,3 +50,25 @@
 .site-timeline { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 .site-sources { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 .site-sources a { color: var(--cy); }
+
+/* E3: THEIA arrival sequence — a compact card at the bottom, so the landing itself (centre of the view) stays visible */
+.theia-arrival { bottom: 16px; max-width: min(380px, calc(100vw - 32px)); gap: 4px; padding: 10px 14px; border-radius: var(--r-sm); background: rgba(6, 10, 20, 0.72); border: 1px solid var(--line); border-left: 2px solid #fdba74; text-shadow: none; }
+/* a corner card, so the landing carrier and the ramp in the middle of the view stay clear */
+.theia-arrival { left: 16px; transform: none; align-items: flex-start; text-align: left; }
+@media (max-width: 560px) { .theia-arrival { left: 8px; right: 8px; max-width: none; } }
+.theia-arrival b { font-size: clamp(15px, 1.8vw, 19px); }
+.theia-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 4px 0 2px; padding: 0; justify-content: center; }
+.theia-steps li { font: 600 10.5px var(--font-mono, monospace); letter-spacing: 0.04em; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--txt-dim); }
+.theia-steps li.done { color: #86efac; border-color: rgba(134, 239, 172, 0.45); }
+.theia-steps li.on { color: #fde68a; border-color: rgba(253, 230, 138, 0.6); background: rgba(253, 230, 138, 0.08); }
+
+/* phones: the telemetry card shrinks so the joystick (bottom right) stays fully on screen; the data-source line takes
+   its own full-width row under them instead of a squeezed middle column */
+@media (max-width: 600px) {
+  .surf-bottom:has(> .mars-bottom-left) { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; }
+  .surf-bottom:has(> .mars-bottom-left) > .surf-provenance { grid-column: 1 / -1; grid-row: 2; }
+  .mars-bottom-left { min-width: 0; }
+  .mars-telemetry { min-width: 0; max-width: 100%; padding: 6px 10px; }
+  .mars-telemetry .eyebrow { font-size: 9px; }
+  .mars-telemetry b { font-size: 15px; }
+}

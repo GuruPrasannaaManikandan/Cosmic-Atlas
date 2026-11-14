@@ -13,7 +13,11 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
  * and `vite build` copies them into dist/unity/<name>/ when present (a warning says when one is missing, so a deploy
  * without the Unity build still serves the rest of the app and the Mars entry shows a clear message instead).
  */
-const UNITY_BUILDS: Record<string, string> = { mars: '../unity/CosmicAtlas/Builds/MarsExplorer' }
+const UNITY_BUILDS: Record<string, string> = {
+  mars: '../unity/CosmicAtlas/Builds/MarsExplorer',
+  // NASA robotic mission Relive experiences (Parker, Juno, Cassini-Huygens): MissionsBuild.cs
+  missions: '../unity/CosmicAtlas/Builds/MissionsExplorer',
+}
 
 /**
  * Identity of a Unity player build: file names, sizes and modification times (cheap: no hashing of ~100 MB). Served as

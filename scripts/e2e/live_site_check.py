@@ -150,7 +150,10 @@ async def main(base: str, out: Path) -> int:
         await page.keyboard.press("Escape")
         check("L13 Cosmic Academy opens", ac > 0, ac)
 
-        # Settings
+        # Settings (the advanced view settings live in the dock's ⚙ Settings popover)
+        if await page.locator("[data-testid=dock-settings]").count():
+            await page.click("[data-testid=dock-settings]")
+            await page.wait_for_timeout(300)
         sel = page.get_by_label("Warp flight speed")
         has_flight = await sel.count() > 0
         if has_flight:

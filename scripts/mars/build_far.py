@@ -158,7 +158,7 @@ ci, cj = n // 2, n // 2
 
 
 def read_item(it):
-    asset = it['assets'].get('geoid_adjusted_dem') or it['assets']['dem']
+    asset = it['assets'].get('geoid_adjusted_dem') or it['assets'].get('dem') or it['assets']['dtm']  # products name it either way
     v = sample(asset['href'], lat, lon, a.spacing)
     v[(v < -9000) | (v > 4000)] = np.nan  # outside the plausible range for this region: bad posts
     return v
@@ -236,6 +236,31 @@ for _ in range(3):
     spikes += k
 print(f'[{sid}] despiked {spikes} nodes', flush=True)
 
+# gaps with no CTX DTM: the global MGS MOLA DEM (463 m posts) fills them, tied to the CTX mosaic by the median difference
+# and the local residual carried outward from the CTX edge (faded over ~15 nodes), so there is no step and no void out to
+# the ring's edge. Counted and labelled in far.json (MOLA areas are smoother: that is the data's resolution).
+MOLA_URL = 'https://planetarymaps.usgs.gov/mosaic/Mars_MGS_MOLA_DEM_mosaic_global_463m.tif'
+gap_fill = None
+if np.isnan(hgt).any():
+    try:
+        GDAL_ENV['GDAL_HTTP_USERAGENT'] = 'terrain-pipeline'
+        mv = sample(MOLA_URL, lat, lon, a.spacing)
+        mv[(mv < -9000) | (mv > 25000)] = np.nan
+        both = ~np.isnan(mv) & ~np.isnan(hgt)
+        off = float(np.median(hgt[both] - mv[both])) if both.sum() > 50 else 0.0
+        res = np.where(both, hgt - (mv + off), 0.0)
+        w = nd.gaussian_filter(both.astype(float), 1.5)
+        sm = nd.gaussian_filter(res, 1.5)
+        inside = np.where(both, sm / np.maximum(w, 1e-6), 0.0)
+        dist, (ri, ci) = nd.distance_transform_edt(~both, return_indices=True)
+        ext = nd.gaussian_filter(inside[ri, ci], 3.0) * np.clip(1 - dist / 15.0, 0, 1)
+        gap = np.isnan(hgt) & ~np.isnan(mv)
+        hgt[gap] = mv[gap] + off + ext[gap]
+        gap_fill = {'source': 'MGS MOLA global DEM 463 m (USGS Astrogeology mosaic)', 'nodes': int(gap.sum()), 'offsetM': round(off, 1)}
+        print(f'[{sid}] MOLA gap fill: {int(gap.sum())} nodes (offset {off:+.1f} m)', flush=True)
+    except Exception as e:
+        print(f'[{sid}] MOLA gap fill unavailable: {e!r}'[:200], flush=True)
+
 # datum: match the CTX mosaic to the site's HiRISE DTM where both exist (median difference over the horizon square)
 item = stac_item(SITES[sid]['dtm'])
 near = (np.abs(ee) < hor_half) & (np.abs(nn) < hor_half)
@@ -272,7 +297,7 @@ up -= np.clip(1 - (dist - a.spacing) / (4 * a.spacing), 0, 1) * 25.0
 up[fine] = np.nan
 write_grid(site_dir / 'far.bin', site_dir / 'far.json', up, a.spacing, float(ax[0]), float(ax[-1]), {
     'source': 'USGS Astrogeology controlled CTX DTMs (collection mro_ctx_controlled_usgs_dtms), mosaicked: ' + ', '.join(u['id'] for u in used),
-    'datumOffsetM': offset, 'datumResidualP90M': spread, 'elevationReferenceM': h0, 'despikedNodes': spikes,
+    'datumOffsetM': offset, 'datumResidualP90M': spread, 'elevationReferenceM': h0, 'despikedNodes': spikes, 'gapFill': gap_fill,
     'cutout': 'nodes where the HiRISE local terrain or horizon has data are left out (they are drawn there); the ring fills HiRISE gaps and drops up to 25 m beside the finer layers',
     'curvature': 'up includes the sphere curvature about the origin', 'provenance': 'MEASURED (CTX DTM, ~20 m posts, sampled at %d m)' % a.spacing,
 })

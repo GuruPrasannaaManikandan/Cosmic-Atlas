@@ -1,0 +1,52 @@
+{
+ "production": {
+  "label": "production",
+  "base": "https://abandoned-but-not-forgotten.onrender.com",
+  "rafBaselineFps": 57.1,
+  "cold": {
+   "homeReadyMs": 1623,
+   "homeBytesMB": 3.5,
+   "solarFps": 60.0,
+   "marsReadyMs": 16354,
+   "marsFps": 59.8,
+   "unityFrameP50ms": 17,
+   "totalTransferMB": 64.0,
+   "jsHeapMB": 81
+  },
+  "warm": {
+   "homeReadyMs": 808,
+   "homeBytesMB": 0.0,
+   "solarFps": 60.3,
+   "marsReadyMs": 11380,
+   "marsFps": 59.6,
+   "unityFrameP50ms": 17,
+   "totalTransferMB": 54.8,
+   "jsHeapMB": 82
+  }
+ },
+ "local-dev": {
+  "label": "local-dev",
+  "base": "http://localhost:5173",
+  "rafBaselineFps": 58.2,
+  "cold": {
+   "homeReadyMs": 1319,
+   "homeBytesMB": 18.4,
+   "solarFps": 60.2,
+   "marsReadyMs": 8304,
+   "marsFps": 59.8,
+   "unityFrameP50ms": 17,
+   "totalTransferMB": 116.8,
+   "jsHeapMB": 94
+  },
+  "warm": {
+   "homeReadyMs": 1272,
+   "homeBytesMB": 16.7,
+   "solarFps": 60.0,
+   "marsReadyMs": 7228,
+   "marsFps": 59.8,
+   "unityFrameP50ms": 17,
+   "totalTransferMB": 112.9,
+   "jsHeapMB": 92
+  }
+ }
+}

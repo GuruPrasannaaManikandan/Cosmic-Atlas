@@ -1,35 +1,43 @@
-# COSMIC ATLAS — Deployment Guide
+# Abandoned But Not Forgotten — Deployment Guide
 
 ## Current deployment
 
 | | URL |
 |---|---|
-| Website | https://cosmic-atlas-jk2e.onrender.com |
-| API (via the website, same origin) | https://cosmic-atlas-jk2e.onrender.com/api/ |
+| Website | https://abandoned-but-not-forgotten.onrender.com |
+| API (via the website, same origin) | https://abandoned-but-not-forgotten.onrender.com/api/ |
 | Health / readiness | `/api/health` · `/api/ready` |
-| API service direct URL (diagnostics only) | https://cosmic-atlas-api.onrender.com/api/health |
+| API service direct URL (diagnostics only) | https://abandoned-but-not-forgotten-api.onrender.com/api/health |
 
-Render Blueprint `cosmic-atlas` created from the **public** repo URL
-`https://github.com/GuruPrasannaaManikandan/Cosmic-Atlas`, branch `main`. Because GitHub isn't connected to the
-Render workspace, **pushes do not auto-deploy**. Use *Manual Deploy* (see Redeploy), or connect GitHub in Render
-(Account Settings → Git providers) to enable auto-deploy and Blueprint auto-sync.
+Render Blueprint `abandoned-but-not-forgotten`, created from the **private** repo
+`Agneay-Community-Hub/Abandoned-But-Not-Forgotten`, branch `main`. GitHub is connected to the Render workspace, so a
+push to `main` auto-deploys both services and syncs `render.yaml`.
 
-The workspace's 750 free instance-hours/month are shared with every other free web service in it (e.g. `OceanGuard`).
+**Unity Mars player.** The ~100 MB WebGL player is a generated build, kept out of git. A clean checkout (the Render
+build) downloads it from the public release
+`Agneay-Community-Hub/Abandoned-But-Not-Forgotten-Assets` → `unity-mars-<buildId>`, pinned in
+`frontend/unity-player.json`. `frontend/scripts/fetch-unity-player.mjs` checks each file's size and SHA-256. To ship a
+new player:
+1. Build it in Unity.
+2. Gzip the four files and create a release `unity-mars-<id>` with them and a `manifest.json`.
+3. Update `unity-player.json` (id, baseUrl, sizes, SHA-256, modification times), then push.
+
+The workspace's 750 free instance-hours/month are shared with every other free web service in it.
 
 ## Architecture
 
 ### Production (Render, free plan)
 
 ```
-Browser ──HTTPS──▶ cosmic-atlas            Render Static Site (global CDN, always on)
+Browser ──HTTPS──▶ abandoned-but-not-forgotten      Render Static Site (global CDN, always on)
                      ├─ /            → Vite production build (frontend/dist)
-                     └─ /api/*       → rewrite ──HTTPS──▶ cosmic-atlas-api   Render web service (Docker, free)
+                     └─ /api/*       → rewrite ──HTTPS──▶ abandoned-but-not-forgotten-api   Render web service (Docker, free)
                                                            └─ FastAPI/uvicorn (backend/Dockerfile)
                                                                ├─ SQLite at /data/atlas.sqlite3 (EPHEMERAL on free plan)
                                                                └─ SIMBAD (CDS) · JPL Horizons · optional Anthropic API
 ```
 
-* The browser only ever talks to one origin: `https://cosmic-atlas-jk2e.onrender.com`, with the API at `/api/...`.
+* The browser only ever talks to one origin: `https://abandoned-but-not-forgotten.onrender.com`, with the API at `/api/...`.
   No browser request goes to `localhost` or to an internal hostname. CORS is not needed, but the API also allows
   exactly the static-site origin as a fallback (`ATLAS_CORS_ORIGINS`).
 * Defined as code in [`render.yaml`](render.yaml) (Render Blueprint). Pushing to the connected branch redeploys both services.
@@ -52,7 +60,7 @@ Use this on any VPS or machine with Docker; put a TLS terminator (Caddy, Traefik
 | 512 MB RAM / 0.1 CPU | Fine for the sample dataset; very large uploads (tens of MB) are slow. |
 | 750 free instance-hours / month | One always-awake service uses ~744 h, so the quota is enough. |
 
-**To make data persistent:** in the Render dashboard switch `cosmic-atlas-api` to a paid instance (Starter) and add
+**To make data persistent:** in the Render dashboard switch `abandoned-but-not-forgotten-api` to a paid instance (Starter) and add
 a Disk mounted at `/data` (1 GB is plenty). `ATLAS_DB` already points to `/data/atlas.sqlite3`; no code changes are needed.
 
 ## Environment variables
@@ -99,7 +107,7 @@ Diagnosing failures:
 docker compose ps
 docker compose logs -f api            # startup line shows the DB path, CORS origins and whether LLM mapping is enabled
 docker compose logs -f web
-docker inspect --format '{{json .State.Health}}' cosmic-atlas-api-1
+docker inspect --format '{{json .State.Health}}' abandoned-but-not-forgotten-api-1
 ```
 
 On Render: service → **Logs** / **Events**. A failing health check usually means the container crashed on start
@@ -119,15 +127,15 @@ docker compose cp api:/data/backup.sqlite3 ./atlas-backup-$(date +%F).sqlite3
 ## Redeploy
 
 * **Render:** `git push origin main`, then in the dashboard open each changed service → *Manual Deploy* →
-  *Deploy latest commit* (`cosmic-atlas-api` for backend changes, `cosmic-atlas` for frontend changes).
-  For `render.yaml` changes, open Blueprints → `cosmic-atlas` → *Manual Sync*. If GitHub is connected to Render,
+  *Deploy latest commit* (`abandoned-but-not-forgotten-api` for backend changes, `abandoned-but-not-forgotten` for frontend changes).
+  For `render.yaml` changes, open Blueprints → `abandoned-but-not-forgotten` → *Manual Sync*. If GitHub is connected to Render,
   pushes deploy both services automatically.
 * **Compose:** `docker compose up --build -d`.
 
 Verify after every deploy:
 
 ```bash
-python scripts/smoke_test_deployment.py https://cosmic-atlas-jk2e.onrender.com
+python scripts/smoke_test_deployment.py https://abandoned-but-not-forgotten.onrender.com
 ```
 
 ## Unity Mars player in deploys

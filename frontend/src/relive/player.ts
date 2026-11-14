@@ -14,11 +14,15 @@
 import { create } from 'zustand'
 import { APOLLO_11 } from './scripts/apollo11'
 import { OPPORTUNITY } from './scripts/opportunity'
+import { PARKER } from './scripts/parker'
+import { JUNO } from './scripts/juno'
+import { CASSINI } from './scripts/cassini'
 import type { MissionEvent, MissionScript } from './types'
 import { eventIndexAt, eventsCrossed, metAt, phaseAt, playAt, playLength, rateAt } from './timeline'
 import { useStore } from '../store/store'
+import { capturePresent, present, usePresent, verifyPresent } from './presentState'
 
-export const RELIVE_SCRIPTS: Record<string, MissionScript> = { [APOLLO_11.id]: APOLLO_11, [OPPORTUNITY.id]: OPPORTUNITY }
+export const RELIVE_SCRIPTS: Record<string, MissionScript> = { [APOLLO_11.id]: APOLLO_11, [OPPORTUNITY.id]: OPPORTUNITY, [PARKER.id]: PARKER, [JUNO.id]: JUNO, [CASSINI.id]: CASSINI }
 
 export type ReliveStatus = 'idle' | 'intro' | 'playing' | 'paused' | 'ended'
 export const SPEEDS = [0.5, 1, 2, 4, 8]
@@ -36,11 +40,13 @@ interface ReliveUI {
   card: { i: number; at: number } | null
   rate: number
   resumeU: number | null
+  /** the present-day surface the replay was started from: kept loaded (hidden, paused) and shown again on close */
+  suspendedSiteId: string | null
   set: (p: Partial<ReliveUI>) => void
 }
 
 export const useRelive = create<ReliveUI>((set) => ({
-  id: null, status: 'idle', u: 0, t: 0, length: 0, speed: 1, phaseId: null, eventIdx: -1, card: null, rate: 1, resumeU: null,
+  id: null, status: 'idle', u: 0, t: 0, length: 0, speed: 1, phaseId: null, eventIdx: -1, card: null, rate: 1, resumeU: null, suspendedSiteId: null,
   set: (p) => set(p),
 }))
 
@@ -48,6 +54,8 @@ export const useRelive = create<ReliveUI>((set) => ({
 export const clock = { u: 0, t: 0, script: null as MissionScript | null, wall: 0 }
 
 type Listener = (e: MissionEvent, script: MissionScript) => void
+/** for checks: every event crossed during playback (id, playback position), newest last; a seek never adds to it */
+export const fired: { id: string; u: number }[] = []
 const listeners = new Set<Listener>()
 export const onReliveEvent = (fn: Listener) => { listeners.add(fn); return () => { listeners.delete(fn) } }
 
@@ -57,7 +65,7 @@ const store = {
   set: (k: string, v: string) => { try { window.localStorage.setItem(k, v) } catch { /* private mode */ } },
 }
 
-interface Snapshot { phase: string; selectedId: string | null; simMs: number; playing: boolean; leftOpen: boolean; rightOpen: boolean; timeOpen: boolean; dataOpen: boolean }
+interface Snapshot { phase: string; selectedId: string | null; simMs: number; playing: boolean; leftOpen: boolean; rightOpen: boolean; timeOpen: boolean }
 let snapshot: Snapshot | null = null
 /** expeditions: what happens when the flight completes (open the surface, return to orbit) */
 let onComplete: (() => void) | null = null
@@ -82,7 +90,7 @@ function tick(now: number) {
     clock.t = metAt(sc.segments, clock.u)
     const crossed = eventsCrossed(sc.events, t0, clock.t)
     if (crossed.length) {
-      for (const e of crossed) for (const fn of listeners) fn(e, sc)
+      for (const e of crossed) { fired.push({ id: e.id, u: clock.u }); if (fired.length > 500) fired.shift(); for (const fn of listeners) fn(e, sc) }
       const last = crossed[crossed.length - 1]
       S.set({ card: { i: sc.events.indexOf(last), at: clock.wall } })
     }
@@ -105,10 +113,19 @@ function save(done = false) {
   store.set(KEY(S.id), done ? '0' : String(Math.round(clock.u * 10) / 10))
 }
 
+/** the event the player is at: the one just jumped to (its card shows during the lead-in) or the last one crossed */
+export function currentEventIndex(S: Pick<ReliveUI, 'card' | 'eventIdx'> = useRelive.getState()): number {
+  return S.card ? Math.max(S.card.i, S.eventIdx) : S.eventIdx
+}
+
 export const relive = {
-  open(id: string) {
+  /** open a historical replay; `resume` continues from the saved position straight away (no intro card) */
+  open(id: string, opts?: { resume?: boolean; restart?: boolean }) {
     const sc = RELIVE_SCRIPTS[id]
-    if (sc) relive.openScript(sc)
+    if (!sc) return
+    relive.openScript(sc)
+    if (opts?.resume && useRelive.getState().resumeU !== null) relive.resume()
+    else if (opts?.restart) { useRelive.getState().set({ resumeU: null }); relive.play() }
   },
   /** open any script; expeditions auto-play and call `done` when they finish (instead of showing an ending) */
   openScript(sc: MissionScript, done?: () => void) {
@@ -117,19 +134,26 @@ export const relive = {
     completed = false
     const id = sc.id
     const st = useStore.getState()
-    if (st.surfaceSiteId) st.exitSurface()
+    // a historical replay keeps the present-day surface (Mission Control can start one from there); expeditions move on
+    const suspend = sc.kind !== 'expedition' && !!st.surfaceSiteId ? st.surfaceSiteId : null
+    // the present-day state, before anything changes (historical replays only; one snapshot per replay session)
+    if (sc.kind !== 'expedition' && !present.saved) present.saved = capturePresent(sc.id)
+    usePresent.getState().set({ returning: null })
+    // a carrier hop between two Mars sites stays on the surface (the next site loads under the flight; no orbit)
+    const hop = sc.kind === 'expedition' && sc.direction === 'hop'
+    if (st.surfaceSiteId && !suspend && !hop) st.exitSurface()
     if (useStore.getState().phase === 'travel') useStore.getState().exitTravelMode()
     if (useStore.getState().phase === 'tour') useStore.getState().tourExit()
     const g = useStore.getState()
-    if (!snapshot) snapshot = { phase: g.phase, selectedId: g.selectedId, simMs: g.simMs, playing: g.playing, leftOpen: g.leftOpen, rightOpen: g.rightOpen, timeOpen: g.timeOpen, dataOpen: g.dataOpen }
-    useStore.getState().set({ playing: false, navMapOpen: false, dataOpen: false })
+    if (!snapshot) snapshot = { phase: g.phase, selectedId: g.selectedId, simMs: g.simMs, playing: g.playing, leftOpen: g.leftOpen, rightOpen: g.rightOpen, timeOpen: g.timeOpen }
+    useStore.getState().set({ playing: false, navMapOpen: false })
     clock.script = sc
     clock.u = 0
     clock.t = metAt(sc.segments, 0)
     const saved = Number(store.get(KEY(id)) ?? '0')
     const L = playLength(sc.segments)
     const exp = sc.kind === 'expedition'
-    useRelive.getState().set({ id, status: exp ? 'playing' : 'intro', u: 0, t: clock.t, length: L, speed: 1, card: null, phaseId: sc.phases[0].id, eventIdx: -1, resumeU: !exp && saved > 5 && saved < L - 5 ? saved : null })
+    useRelive.getState().set({ suspendedSiteId: suspend, id, status: exp ? 'playing' : 'intro', u: 0, t: clock.t, length: L, speed: 1, card: null, phaseId: sc.phases[0].id, eventIdx: -1, resumeU: !exp && saved > 5 && saved < L - 5 ? saved : null })
     if (!raf && typeof requestAnimationFrame !== 'undefined') { last = 0; raf = requestAnimationFrame(tick) }
   },
   play() {
@@ -163,18 +187,17 @@ export const relive = {
     relive.seek(Math.max(0, playAt(sc.segments, e.t) - 2))
     useRelive.getState().set({ card: { i: sc.events.indexOf(e), at: clock.wall } })
   },
+  /** the event after / before the one the player is at (a jump's target counts as "at", during its 2 s lead-in) */
   nextEvent() {
     const sc = clock.script
     if (!sc) return
-    const i = sc.events.findIndex((e) => e.t > clock.t + 0.5)
-    if (i >= 0) relive.seekEvent(i)
+    const i = currentEventIndex() + 1
+    if (i < sc.events.length) relive.seekEvent(i)
   },
   prevEvent() {
     const sc = clock.script
     if (!sc) return
-    let i = -1
-    for (let k = 0; k < sc.events.length; k++) if (sc.events[k].t < clock.t - 3 * Math.max(1, rateAt(sc.segments, clock.u))) i = k
-    relive.seekEvent(Math.max(0, i))
+    relive.seekEvent(Math.max(0, currentEventIndex() - 1))
   },
   /** jump to a mission time (seconds of MET) */
   seekMet(t: number) {
@@ -218,21 +241,55 @@ export const relive = {
     S.set({ status: 'ended' })
     relive.complete()
   },
-  /** leave the mission and return to the explorer exactly as it was */
-  close() {
+  /**
+   * leave the mission and return to the explorer exactly as it was. `toPresent: false` = the caller goes somewhere
+   * else next (another site): the kept surface is not brought back.
+   */
+  close(opts?: { toPresent?: boolean }) {
+    const snap = present.saved
+    present.saved = null
+    const kept = useRelive.getState().suspendedSiteId
     save(useRelive.getState().status === 'ended')
     if (raf && typeof cancelAnimationFrame !== 'undefined') cancelAnimationFrame(raf)
     raf = 0
     clock.script = null
-    useRelive.getState().set({ id: null, status: 'idle', card: null })
+    useRelive.getState().set({ id: null, status: 'idle', card: null, suspendedSiteId: null })
     onComplete = null
     if (snapshot) {
       const s = snapshot
       snapshot = null
-      useStore.getState().set({ phase: s.phase as never, selectedId: s.selectedId, simMs: s.simMs, playing: s.playing, leftOpen: s.leftOpen, rightOpen: s.rightOpen, timeOpen: s.timeOpen, dataOpen: s.dataOpen })
+      useStore.getState().set({ phase: s.phase as never, selectedId: s.selectedId, simMs: s.simMs, playing: s.playing, leftOpen: s.leftOpen, rightOpen: s.rightOpen, timeOpen: s.timeOpen })
     }
+    if (snap && opts?.toPresent !== false) returnToPresent(snap, kept)
   },
   active: () => useRelive.getState().id !== null,
 }
 
-if (typeof window !== 'undefined') (window as unknown as { __relive?: unknown }).__relive = { relive, state: () => useRelive.getState(), clock }
+/**
+ * Back to the present after a replay: the surface that was kept under the replay is simply shown again (then checked
+ * against the snapshot); if it was lost, the site opens again without its landing and the snapshot is applied to it
+ * (presentState.ts: pendingRestore).
+ */
+function returnToPresent(snap: import('./presentState').PresentSnapshot, kept: string | null) {
+  const w = snap.world
+  usePresent.getState().set({ returning: { siteName: w?.siteName ?? null, path: !w ? 'orbit' : kept && useStore.getState().surfaceSiteId === w.siteId ? 'kept' : 'rebuilt', at: Date.now() } })
+  if (!w) { window.setTimeout(() => verifyPresent(snap, 'orbit'), 300); return }
+  const st = useStore.getState()
+  if (st.surfaceSiteId === w.siteId) { window.setTimeout(() => verifyPresent(snap, 'kept'), 1500); return }
+  present.pendingRestore = snap
+  if (st.surfaceSiteId) st.exitSurface()
+  useStore.getState().set({ phase: 'explore' })
+  useStore.getState().setSim(snap.app.simMs)
+  useStore.getState().enterSurface(w.siteId)
+}
+
+/** test hook: lose the kept surface during a replay (as a WebGL context loss would), to exercise the rebuilt return */
+export function simulateSurfaceLoss(): boolean {
+  const S = useRelive.getState()
+  if (!S.id || !S.suspendedSiteId) return false
+  S.set({ suspendedSiteId: null })
+  useStore.getState().exitSurface()
+  return true
+}
+
+if (typeof window !== 'undefined') (window as unknown as { __relive?: unknown }).__relive = { relive, state: () => useRelive.getState(), clock, simulateSurfaceLoss, fired }

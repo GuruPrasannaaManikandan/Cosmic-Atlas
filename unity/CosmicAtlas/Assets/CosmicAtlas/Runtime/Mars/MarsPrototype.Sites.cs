@@ -44,6 +44,8 @@ namespace CosmicAtlas.Rendering.Mars
             public string Id, Label, Model, Kind, Provenance, Note = "";
             public GameObject Go;
             public float Radius = 1.5f;
+            /// <summary>the model's documented lift above the lowest ground under its footprint</summary>
+            public float Lift;
             public readonly List<Renderer> All = new List<Renderer>();
             public readonly Dictionary<string, List<Renderer>> Groups = new Dictionary<string, List<Renderer>>();
             public readonly Dictionary<Renderer, Color> Base = new Dictionary<Renderer, Color>();
@@ -134,6 +136,7 @@ namespace CosmicAtlas.Rendering.Mars
             _siteError = null; // the horizon and the far ring are optional
 
             _terrain = MarsTerrain.Load(heights, terrainMeta);
+            _terrain.SetRenderStride(StrideOf(DefaultProfileId())); // the carrier, THEIA and the hardware rest on the drawn surface
             heights = null;
             if (horizonMeta != null && horizonBytes != null)
             {
@@ -219,7 +222,7 @@ namespace CosmicAtlas.Rendering.Mars
             // site's start point, the ramp facing the main hardware, well clear of every historical object
             _player = BuildExpeditionRoverDetailed();
             var face = _hw.Count > 0 ? _hw[0].XZ : _siteStart + Vector2.up * 30f;
-            SetupCarrier(_siteStart, face, p => _hw.All(h => (p - h.XZ).magnitude >= h.Radius + 14f));
+            SetupCarrier(_siteStart, face, p => _hw.All(h => (p - h.XZ).magnitude >= h.Radius + 24f)); // carrier + 9 m drive-out still ends ~10 m short
             _siteStart = _pos; _siteStartHeading = _heading;
             Contact(_pos, _heading, out _bodyY, out _pitch, out _roll);
             _camPitch = 0.24f; _camDist = 7.5f;
@@ -289,6 +292,7 @@ namespace CosmicAtlas.Rendering.Mars
                 if (!float.IsNaN(gh)) g0 = Mathf.Min(g0, gh);
             }
             go.transform.localPosition = new Vector3(x, g0 + Num(d, "lift"), z);
+            hw.Lift = Num(d, "lift");
             go.transform.localRotation = Quaternion.Euler(0, Num(d, "yawDeg"), 0) * go.transform.localRotation;
             hw.Go = go;
             foreach (var rr in go.GetComponentsInChildren<Renderer>())
@@ -696,7 +700,7 @@ namespace CosmicAtlas.Rendering.Mars
                     SiteHighlight(0.5f + 0.5f * Mathf.Sin(Time.time * 4f));
                     break;
             }
-            if (_player && _player.activeSelf && _mode != ExplorerMode.Arrival) PlacePlayer();
+            if (_player && _player.activeSelf && _mode != ExplorerMode.Arrival && _mode != ExplorerMode.Departure) PlacePlayer();
             _poseTimer += dt;
             if (_poseTimer >= 0.1f) { _poseTimer = 0; Report("pose", SitePoseJson()); }
         }
@@ -768,6 +772,9 @@ namespace CosmicAtlas.Rendering.Mars
             {
                 case ExplorerMode.Arrival:
                     CarrierArrivalLate(dt); // E3: carrier landing, ramp, THEIA drives out
+                    return;
+                case ExplorerMode.Departure:
+                    CarrierDepartureLate(dt); // E4: THEIA drives back, boards, the door closes, the carrier lifts off
                     return;
                 case ExplorerMode.Inspect:
                 {
@@ -998,7 +1005,7 @@ namespace CosmicAtlas.Rendering.Mars
               .Append(",\"nearestId\":").Append(MiniJson.Q(near?.Id))
               .Append(",\"near\":").Append(_mode == ExplorerMode.Explore && near != null && nd < InteractM ? MiniJson.Q(near.Id) : "null")
               .Append(",\"arrivalT\":").Append(MiniJson.N(_mode == ExplorerMode.Arrival ? _arrivalT / ArrivalDur : 1))
-              .Append(",\"arrivalPhase\":").Append(MiniJson.Q(_mode == ExplorerMode.Arrival ? _arrivalPhase : ""))
+              .Append(",\"arrivalPhase\":").Append(MiniJson.Q(_mode == ExplorerMode.Arrival ? _arrivalPhase : "")).Append(DepartPoseJson()).Append(GroundTruthJson())
               .Append(",\"sol\":").Append(_sol).Append(",\"replaySol\":0")
               .Append(",\"utc\":").Append(MiniJson.Q(_utc.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture)))
               .Append(",\"sunElevation\":").Append(MiniJson.N(_sunEl)).Append(",\"sunAzimuth\":").Append(MiniJson.N(_sunAz))

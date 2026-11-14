@@ -116,6 +116,7 @@ namespace CosmicAtlas.Rendering.Mars
             var o = MiniJson.A(meta["originLatLon"]);
             _siteLat = MiniJson.D(o[0]); _siteLon = MiniJson.D(o[1]);
             _profiles = MarsQualityProfile.LoadAll(profilesJson);
+            _terrain.SetRenderStride(StrideOf(DefaultProfileId())); // everything below is placed on the surface that will be drawn
 
             // time: the Victoria-entry date (sourced, date only) at an illustrative local afternoon
             _utc = MarsTime.UtcForLtst(SceneDate, _siteLon, SceneLtst);
@@ -145,9 +146,31 @@ namespace CosmicAtlas.Rendering.Mars
             ApplyProfile(DefaultProfileId());
             MakeDust();
             Report("ready", ReadyJson());
+            // the terrain around the tile (CTX rings, MarsPrototype.Surroundings.cs): no void past the HiRISE data
+            StartCoroutine(VictoriaSurroundings());
         }
 
         static string DefaultProfileId() => "balanced"; // integrated GPU / web start (spec §4 auto-select)
+        int StrideOf(string id) { var p = _profiles?.Find(q => q.Id == id); return p != null ? Mathf.Max(1, p.TerrainStride) : 1; }
+
+        /// <summary>
+        /// After the terrain mesh is rebuilt (a quality switch changes its post spacing), everything resting on it is put
+        /// back on the new surface: the historical rover (Victoria), the carrier and THEIA (when parked), the site hardware.
+        /// </summary>
+        void RegroundStatics()
+        {
+            if (_terrain == null) return;
+            if (!_siteMode && _rover)
+            {
+                var p = _rover.transform.localPosition;
+                float g = _terrain.Sample(p.x, p.z);
+                if (!float.IsNaN(g)) { p.y = g; _rover.transform.localPosition = p; _roverPos.y = g; _sceneRoverPos.y = g; }
+            }
+            if (_carrier != null && _mode != ExplorerMode.Arrival && _mode != ExplorerMode.Departure) RegroundCarrier();
+            if (_siteMode) RegroundHardware();
+            if (_player && _mode != ExplorerMode.Arrival && _mode != ExplorerMode.Departure && Contact(_pos, _heading, out var by, out var bp, out var br))
+            { _bodyY = by; _pitch = bp; _roll = br; WheelSuspension(); PlacePlayer(); }
+        }
 
         float SafeHeight(float east, float north) { float h = _terrain.Sample(east, north); return float.IsNaN(h) ? 0 : h; }
 
@@ -168,7 +191,7 @@ namespace CosmicAtlas.Rendering.Mars
             sun.transform.rotation = Quaternion.LookRotation(-dir);
             float irr = (float)Math.Pow(1.52367934 / t.HelioDistAU, 2); // relative to Mars' mean distance (D-2)
             double m = su > 0.02 ? 1 / su : 50;
-            float tr(float k) => (float)Math.Exp(-_tau * m * k);
+            float tr(float k) => (float)Math.Exp(-TauNow * m * k);
             // Direct beam: Beer-Lambert extinction exp(-tau m) with an ILLUSTRATIVE spectral tilt (dust removes blue first).
             var beam = new Color(tr(1.0f), tr(1.08f), tr(1.25f));
             float beamLum = beam.r * 0.3f + beam.g * 0.59f + beam.b * 0.11f;
@@ -176,12 +199,12 @@ namespace CosmicAtlas.Rendering.Mars
             sun.color = new Color(beam.r / beam.maxColorComponent, beam.g / beam.maxColorComponent, beam.b / beam.maxColorComponent);
             sun.intensity = _look.Sun * irr * up * Mathf.Max(beamLum, 0.02f) / 0.34f; // normalised so tau 0.9 at noon ~ look.Sun
             Shader.SetGlobalVector("_MarsSunDir", dir);
-            skyMaterial.SetFloat("_Tau", (float)_tau);
+            skyMaterial.SetFloat("_Tau", (float)TauNow);
             skyMaterial.SetFloat("_SunIrr", irr);
             RenderSettings.skybox = skyMaterial;
             // Diffuse sky: the light scattered out of the beam mostly reaches the ground on Mars (forward-scattering dust),
             // so a dusty sky is a strong, warm fill. Fraction 0.75 and the colours are ILLUSTRATIVE (no sourced radiance).
-            float diffuse = irr * Mathf.Clamp01((float)su * 1.2f + 0.08f) * (1 - Mathf.Exp(-(float)(_tau * m))) * 0.75f / 0.66f;
+            float diffuse = irr * Mathf.Clamp01((float)su * 1.2f + 0.08f) * (1 - Mathf.Exp(-(float)(TauNow * m))) * 0.75f / 0.66f;
             float k = _look.Ambient * Mathf.Max(diffuse, 0.04f);
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.78f, 0.6f, 0.46f) * k;
@@ -194,6 +217,7 @@ namespace CosmicAtlas.Rendering.Mars
             RenderSettings.fogColor = new Color(0.74f, 0.58f, 0.45f) * Mathf.Clamp(k * 1.1f, 0.25f, 1.2f);
             if (volume && volume.profile && volume.profile.TryGet<ColorAdjustments>(out var ca)) { ca.postExposure.Override(_look.Exposure); ca.saturation.Override(_look.Saturation); }
             if (volume && volume.profile && volume.profile.TryGet<Bloom>(out var bl)) bl.threshold.Override(_look.Bloom);
+            ApplyWeatherFog(); // a simulated dust storm keeps its haze when the scene is re-lit (MarsPrototype.Weather.cs)
         }
 
         public void ApplyProfile(string id)
@@ -219,6 +243,7 @@ namespace CosmicAtlas.Rendering.Mars
             _terrain.Build(_world, _siteMode ? _siteTerrainMat : terrainMaterial, p.TerrainStride, p.Cascades > 0);
             _horizon?.Build(_world, _horizonMat, 1, false); // site mode: mid-range horizon from the same DTM, no shadows
             _far?.Build(_world, _farMat, 1, false, 100);     // site mode: far ring from controlled CTX DTMs (where built)
+            RegroundStatics();
             if (_dust) { var main = _dust.main; main.maxParticles = Mathf.RoundToInt(3000 * p.DustFraction); }
             Report("profile", $"{{\"id\":{MiniJson.Q(p.Id)},\"terrainTriangles\":{_terrain.Triangles},\"chunks\":{_terrain.Chunks.Count}}}");
         }

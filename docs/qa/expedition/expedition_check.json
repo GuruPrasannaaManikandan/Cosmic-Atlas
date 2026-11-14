@@ -90,7 +90,7 @@
    "detail": null
   },
   {
-   "check": "E22 the Mars surface opens after the landing and deployment",
+   "check": "E22 the Mars surface opens at the hand-off (~300 m above the site)",
    "pass": true,
    "detail": null
   },
@@ -100,12 +100,22 @@
    "detail": null
   },
   {
-   "check": "E24 opens in exploration at the rover (the landing already happened)",
+   "check": "E24a the THEIA carrier lands on the measured terrain (Unity arrival)",
    "pass": true,
    "detail": null
   },
   {
-   "check": "E25 Return to orbit: the view climbs away; the rover stays",
+   "check": "E24 then THEIA drives out and exploration begins",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "check": "E25a Return to orbit: THEIA drives back to the carrier (Unity departure)",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "check": "E25 THEIA boards, the carrier lifts off; the return flight takes over above the site",
    "pass": true,
    "detail": null
   },

@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useViewGestures } from './viewGestures'
+import { TouchStick, useTouchDevice } from '../surface/TouchControls'
+import { AudioPlayer } from '../ui/AudioPlayer'
 import { useStore } from '../store/store'
 import { useSurface } from '../surface/surfaceState'
 import { UNITY_SITE_BY_ID } from '../surface/sites'
@@ -6,15 +9,27 @@ import { planetFor } from '../surface/planets'
 import { MISSION_BY_ID, OBJECT_BY_ID, SOURCES, dateMs, type Component } from '../missions'
 import { DiscoveryCatalogue } from '../discovery/DiscoveryCatalogue'
 import { ComponentRecord } from '../discovery/ComponentRecord'
+import { plainObject } from '../discovery/plain'
 import { useDiscoveryTracking, noteRecordTab, resolveObject } from '../discovery/tracking'
 import { ControlsPanel } from '../input/ControlsPanel'
 import { input } from '../input/appInput'
-import { startMars, stopMars, onMars, send, addPointer, marsLast, type MarsPose, type MarsReady } from './marsBridge'
+import { startMars, stopMars, onMars, send, addPointer, marsLast, setMarsSuspended, type MarsPose, type MarsReady } from './marsBridge'
+import { useRelive } from '../relive/player'
+import { presentHooks, takePendingRestore, unityRestoreJson, verifyPresent } from '../relive/presentState'
+import { useMissionControl } from '../missionControl/missionState'
+import { MissionControlButton } from '../missionControl/MissionControl'
 import { MarsMiniMap } from './MarsMiniMap'
-import { TheiaArrival } from './TheiaArrival'
+import { TheiaArrival, TheiaDeparture } from './TheiaArrival'
 import { expedition } from '../expedition/expedition'
+import { MarsWorldMap, MarsGuideChip } from './MarsWorldMap'
+import { MarsContextCard } from './MarsContextCard'
+import { MissionStory } from './MissionStory'
+import { useMarsSession } from './marsDestinations'
+import { SITE_DISCOVERIES } from '../discovery/siteDiscoveries'
+import { useDiscovery } from '../discovery/progress'
 import '../input/controls.css'
 import './mars.css'
+import { useMarsSurfaceAudio, useMarsWeather, instrumentSound } from './marsAudio'
 
 /**
  * M4 landing sites rendered by the Unity player's SITE MODE (one package per site: frontend/public/mars-sites/<id>/,
@@ -68,44 +83,7 @@ function Compass({ pose, objects }: { pose: MarsPose; objects: MarsReady['object
   )
 }
 
-function SiteMap({ ready, pose, def, onClose }: { ready: MarsReady; pose: MarsPose; def: SiteDef; onClose: () => void }) {
-  const [e0, e1] = ready.site.extentEastM
-  const [n0, n1] = ready.site.extentNorthM
-  const W = e1 - e0, H = n1 - n0
-  const X = (x: number) => x - e0
-  const Y = (z: number) => n1 - z
-  return (
-    <div className="surf-overlay" role="dialog" aria-modal="true" aria-label="Site map" onClick={onClose}>
-      <div className="surf-pause glass mars-map" onClick={(e) => e.stopPropagation()}>
-        <h2>{def.name} — site map</h2>
-        <svg viewBox={`0 0 ${W} ${H}`} className="mars-map-svg" role="img" aria-label="Map of the explorable terrain">
-          <rect x={0} y={0} width={W} height={H} className="mm-extent" />
-          {ready.siteId && <image href={`/mars-sites/${ready.siteId}/albedo.jpg`} x={0} y={0} width={W} height={H} preserveAspectRatio="none" opacity={0.92} />}
-          {ready.objects.map((o, i) => {
-            // hardware a few metres apart (a lander and its rover) shares one label instead of printing on top of each other
-            const lead = ready.objects.findIndex((p) => Math.hypot(p.x - o.x, p.z - o.z) < 60)
-            const label = lead === i ? ready.objects.filter((p) => Math.hypot(p.x - o.x, p.z - o.z) < 60).map((p) => p.label).join(' · ') : null
-            return (
-              <g key={o.id} transform={`translate(${X(o.x)} ${Y(o.z)})`}>
-                <circle r={10} className="mm-opp" />
-                {label && <text y={-18} className="mm-label" textAnchor="middle">{label}</text>}
-              </g>
-            )
-          })}
-          <g transform={`translate(${X(pose.x)} ${Y(pose.z)}) rotate(${deg(pose.heading)})`}>
-            <path d="M0,-16 L10,12 L0,6 L-10,12 Z" className="mm-rover" />
-          </g>
-        </svg>
-        <p className="muted small">
-          North up · {Math.round(W)} × {Math.round(H)} m of measured terrain ({def.terrain.dtm}) · origin {latLon(def.origin.latDeg, def.origin.lonEastDeg)}. Background: the site's ground shade ({def.terrain.albedo}).
-          {def.terrain.validFraction < 0.99 && ` ${Math.round((1 - def.terrain.validFraction) * 100)} % of this square lies outside the DTM and is left empty.`}
-        </p>
-        <p className="muted small mars-honest">{def.origin.registration}</p>
-        <button className="btn" onClick={onClose}>Close <kbd>Esc</kbd></button>
-      </div>
-    </div>
-  )
-}
+// the site map is now the unified Mars map (MarsWorldMap.tsx): this site + every other landing site
 
 const INSPECTOR_TABS = ['overview', 'parts', 'timeline', 'sources'] as const
 
@@ -139,13 +117,17 @@ function Inspector({ siteId, def, ready, hwId, component, onComponent, onClose }
       <div className="discovery-tabs" role="tablist">
         {(['overview', 'parts', 'timeline', 'sources'] as const).map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
-            {t === 'overview' ? 'Overview' : t === 'parts' ? 'Inspect' : t === 'timeline' ? 'Timeline' : 'Sources'}
+            {t === 'overview' ? 'About' : t === 'parts' ? 'Instruments' : t === 'timeline' ? 'Timeline' : 'Sources'}
           </button>
         ))}
       </div>
       <div className="discovery-body">
         {tab === 'overview' && (
           <>
+            {objectId && plainObject(objectId) && <p className="discovery-plain" data-testid="vehicle-plain">{plainObject(objectId)}</p>}
+            {comps.length > 0 && <button className="btn small" onClick={() => setTab('parts')} data-testid="vehicle-inspect-parts">🔍 Inspect its instruments ({comps.length})</button>}
+            <details className="cr-more" data-testid="vehicle-more">
+            <summary>How do we know? · mission record</summary>
             {mission?.summary && <p>{mission.summary}</p>}
             {obj?.design && <p>{obj.design}</p>}
             {obj?.findings && obj.findings.length > 0 && (
@@ -159,11 +141,12 @@ function Inspector({ siteId, def, ready, hwId, component, onComponent, onClose }
             </dl>
             <p className="muted small"><b>Model:</b> {hw.provenance}</p>
             <p className="muted small"><b>Position:</b> {def.origin.registration}</p>
+            </details>
           </>
         )}
         {tab === 'parts' && (
           <>
-            <p className="muted small">Pick an instrument or part: the camera frames it and its record opens. Drag the view or use the arrow keys to orbit; wheel to zoom. A part lights up only where the model has it as a separate piece — nothing is drawn on top of the model.</p>
+            <p className="muted small">Pick an instrument: the camera turns to it and tells you what it does. Drag or use the arrow keys to look around; scroll to zoom.</p>
             <ul className="site-parts">
               <li><button className={component === null ? 'on' : ''} onClick={() => onComponent(null)}>Whole {hw.kind === 'rover' ? 'rover' : 'lander'}</button></li>
               {comps.map((c) => {
@@ -201,19 +184,45 @@ function Inspector({ siteId, def, ready, hwId, component, onComponent, onClose }
   )
 }
 
+/** apply a present-state snapshot to a freshly started Mars player (Relive "rebuilt" return path) */
+export function applyMarsRestore(r: import('../relive/presentState').PresentSnapshot) {
+  if (r.pose) send('RestoreState', unityRestoreJson(r.pose))
+  const u = r.ui
+  useSurface.getState().set({ intro: false, discovered: [...u.discovered], panel: u.panel as never, component: u.component, panelCollapsed: u.panelCollapsed, mapOpen: u.mapOpen, catalogueOpen: u.catalogueOpen, helpOpen: u.helpOpen, paused: u.paused })
+  if (u.site) presentHooks.applySiteUi?.(u.site)
+  window.setTimeout(() => verifyPresent(r, 'rebuilt'), 2500)
+}
+
 export default function MarsSiteExperience() {
   const siteId = useStore((s) => s.surfaceSiteId)!
   const site = UNITY_SITE_BY_ID[siteId]
   const planet = planetFor(site.bodyId)
   const S = useSurface()
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  // Mission Control open: the rover holds still; a historical replay running: the player is paused, its state kept
+  const mcOpen = useMissionControl((s) => s.open)
+  const reliving = useRelive((s) => !!s.id)
   const [def, setDef] = useState<SiteDef | null>(null)
   const [load, setLoad] = useState<{ state: 'loading' | 'error' | 'running'; progress: number; error?: string }>({ state: 'loading', progress: 0 })
   const [ready, setReady] = useState<MarsReady | null>(null)
   const [pose, setPose] = useState<MarsPose | null>(null)
   const [component, setComponent] = useState<string | null>(null)
+  // the full record is on demand (audit U1); the mission story is a bottom sheet
+  const [detailsOpen, setDetailsOpen] = useState(false)
+  const [storyOpen, setStoryOpen] = useState(false)
+  const [mapTab, setMapTab] = useState<'here' | 'mars'>('here')
+  const uiOpen = useRef({ detailsOpen, storyOpen })
+  uiOpen.current = { detailsOpen, storyOpen }
   // the scene caption is read on arrival, then folds to a small chip so it does not cover the horizon (hardware sits there)
   const [sceneOpen, setSceneOpen] = useState(true)
+  // present-state snapshots (Relive): this inspector keeps its selected part and the scene caption in local state
+  const uiRef = useRef({ component, sceneOpen })
+  uiRef.current = { component, sceneOpen }
+  useEffect(() => {
+    presentHooks.siteUi = () => ({ ...uiRef.current })
+    presentHooks.applySiteUi = (u) => { setComponent((u.component as string | null) ?? null); setSceneOpen(!!u.sceneOpen) }
+    return () => { presentHooks.siteUi = presentHooks.applySiteUi = null }
+  }, [])
   const embedded = useRef(false)
   const bannerTimer = useRef<number | null>(null)
   const rover = def?.mode === 'rover'
@@ -236,11 +245,22 @@ export default function MarsSiteExperience() {
     useSurface.getState().reset(siteId)
     // THEIA (conceptual rover) explores every site, rover and lander missions alike (E3)
     useSurface.getState().set({ driving: true, intro: arrival, panel: null })
+    // back at a site this session: what was already discovered stays discovered (no repeated banners)
+    const prog = useDiscovery.getState().bySite[siteId] ?? {}
+    const seen = Object.entries(SITE_DISCOVERIES[siteId]?.objects ?? {}).filter(([, oid]) => (prog[oid] ?? 0) >= 1).map(([hw]) => hw)
+    if (seen.length) useSurface.getState().set({ discovered: seen })
     embedded.current = false
     const off = onMars((kind, data) => {
       if (kind === 'ready') {
         setReady(data)
-        if (!embedded.current) { embedded.current = true; send('Embed', JSON.stringify({ arrival })) }
+        useMarsSession.getState().visit(siteId)
+        if (!embedded.current) {
+          embedded.current = true
+          send('Embed', JSON.stringify({ arrival }))
+          // back from a replay whose kept surface was lost: the exact present-day state, not the landing point
+          const r = takePendingRestore(siteId)
+          if (r) applyMarsRestore(r)
+        }
       } else if (kind === 'pose') {
         setPose(data)
         const st = useSurface.getState()
@@ -274,6 +294,24 @@ export default function MarsSiteExperience() {
     }
   }, [siteId, site.build, site.site, site.mode])
 
+  // a historical replay pauses the player; a player still loading behind a carrier hop finishes booting first
+  useEffect(() => { if (load.state === 'running') setMarsSuspended(reliving && !!ready) }, [reliving, load.state, ready])
+
+  // sound: the Mars soundscape from the player's pose (THEIA, the carrier, wind and the simulated weather)
+  useMarsSurfaceAudio(load.state === 'running' && !!ready && !reliving, pose, ready, S.paused || S.helpOpen)
+  const weather = useMarsWeather()
+  // a part selected for inspection: its mechanism sounds (thin air, at the inspection camera's distance)
+  const inspectedRef = useRef<string | null>(null)
+  useEffect(() => {
+    const key = S.panel && component ? `${S.panel.objectId}/${component}` : null
+    if (key && key !== inspectedRef.current && S.panel) {
+      const oid = resolveObject(siteId, S.panel.objectId)
+      const c = oid ? OBJECT_BY_ID[oid]?.components.find((x) => x.id === component) : undefined
+      if (c) instrumentSound(c.category, c.name, Math.max(2, pose?.camDist ?? 3))
+    }
+    inspectedRef.current = key
+  }, [S.panel?.objectId, component]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // React state → Unity mode
   const panelId = S.panel?.objectId ?? null
   useEffect(() => {
@@ -284,9 +322,9 @@ export default function MarsSiteExperience() {
       const rep = ready.objects.find((o) => o.id === panelId)
       const part = framePart(comp, new Set((rep?.components ?? []).filter((c) => c.renderers > 0).map((c) => c.id)))
       send('Inspect', part ? `${panelId}/${part}` : panelId)
-    } else if (S.paused || S.mapOpen || S.helpOpen || S.catalogueOpen) send('SetExplorerMode', 'paused')
+    } else if (S.paused || S.mapOpen || S.helpOpen || S.catalogueOpen || mcOpen) send('SetExplorerMode', 'paused')
     else send('SetExplorerMode', S.intro ? 'resume' : 'explore')
-  }, [load.state, ready, panelId, component, S.paused, S.mapOpen, S.helpOpen, S.catalogueOpen, S.intro, siteId])
+  }, [load.state, ready, panelId, component, S.paused, S.mapOpen, S.helpOpen, S.catalogueOpen, mcOpen, S.intro, siteId])
 
   useDiscoveryTracking(siteId, pose)
 
@@ -303,10 +341,12 @@ export default function MarsSiteExperience() {
       input.on('catalogue', () => useSurface.getState().set({ catalogueOpen: !useSurface.getState().catalogueOpen })),
       input.on('back', () => {
         const st = useSurface.getState()
-        if (st.catalogueOpen) st.set({ catalogueOpen: false })
+        if (uiOpen.current.storyOpen) setStoryOpen(false)
+        else if (uiOpen.current.detailsOpen) setDetailsOpen(false)
+        else if (st.catalogueOpen) st.set({ catalogueOpen: false })
         else if (st.helpOpen) st.set({ helpOpen: false })
         else if (st.mapOpen) st.set({ mapOpen: false })
-        else if (st.panel) st.set({ panel: null })
+        else if (st.panel) { st.set({ panel: null }); setDetailsOpen(false) }
         else if (st.intro) send('SkipArrival')
         else st.set({ paused: !st.paused })
       }),
@@ -314,19 +354,9 @@ export default function MarsSiteExperience() {
     return () => offs.forEach((f) => f())
   }, [])
 
-  const drag = useRef<{ x: number; y: number } | null>(null)
-  const onPointerDown = (e: React.PointerEvent) => {
-    if (e.button !== 0) return
-    drag.current = { x: e.clientX, y: e.clientY }
-    ;(e.target as HTMLElement).setPointerCapture?.(e.pointerId)
-  }
-  const onPointerMove = (e: React.PointerEvent) => {
-    if (!drag.current) return
-    addPointer(e.clientX - drag.current.x, e.clientY - drag.current.y)
-    drag.current = { x: e.clientX, y: e.clientY }
-  }
-  const onPointerUp = () => (drag.current = null)
-  const onWheel = (e: React.WheelEvent) => addPointer(0, 0, Math.sign(e.deltaY))
+  // pointer: one finger / the mouse drags to orbit the camera, two fingers pinch to zoom, the wheel zooms (merged with the arrow keys in Unity)
+  const gestures = useViewGestures((dx, dy) => addPointer(dx, dy), (z) => addPointer(0, 0, z))
+  const touch = useTouchDevice()
 
   const mission = MISSION_BY_ID[site.missionIds[0]]
   const labelOf = (id: string | null | undefined) => def?.hardware.find((h) => h.id === id)?.label ?? id ?? ''
@@ -336,9 +366,9 @@ export default function MarsSiteExperience() {
   const sceneMeta = pose ? `g = ${planet.gravity.value} m/s² · ${pose.utc.slice(0, 16).replace('T', ' ')} UTC · sol ${pose.sol} (computed) · Sun ${pose.sunElevation.toFixed(1)}° at ${pose.sunAzimuth.toFixed(0)}°` : `g = ${planet.gravity.value} m/s²`
 
   return (
-    <div className="surface-root mars-root" data-testid="mars-root" data-site={site.site} data-panel={S.panel ? 'on' : undefined}>
+    <div className="surface-root mars-root" data-testid="mars-root" data-site={site.site} data-panel={S.panel && detailsOpen ? 'on' : undefined} data-story={storyOpen ? 'on' : undefined}>
       <div className="surf-viewport">
-        <div className="surf-canvas" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onWheel={onWheel}>
+        <div className="surf-canvas" {...gestures}>
           <canvas ref={canvasRef} id="mars-canvas" className="mars-canvas" tabIndex={-1} aria-label={`Mars surface, ${site.name} (3-D view)`} />
         </div>
 
@@ -359,7 +389,10 @@ export default function MarsSiteExperience() {
           </div>
         )}
 
-        {load.state === 'running' && ready && S.intro && (
+        {load.state === 'running' && ready && S.intro && S.departing && (
+          <TheiaDeparture siteName={site.name} latLonText={latLon(site.origin.latDeg, site.origin.lonEastDeg)} pose={pose} onSkip={() => send('SkipArrival')} />
+        )}
+        {load.state === 'running' && ready && S.intro && !S.departing && (
           <TheiaArrival siteName={site.name} latLonText={latLon(site.origin.latDeg, site.origin.lonEastDeg)} pose={pose} ready={ready} onSkip={() => send('SkipArrival')} />
         )}
 
@@ -373,7 +406,11 @@ export default function MarsSiteExperience() {
               </div>
               <nav className="surf-top-actions" aria-label="Surface actions">
                 <button className="btn ghost" onClick={() => S.set({ catalogueOpen: true })} data-testid="open-catalogue">◈ Discoveries <kbd>J</kbd></button>
-                <button className="btn ghost" onClick={() => S.set({ mapOpen: true })}>🗺 Map <kbd>M</kbd></button>
+                <MissionControlButton />
+                <button className="btn ghost" onClick={() => { setMapTab('here'); S.set({ mapOpen: true }) }}>🗺 Map <kbd>M</kbd></button>
+                <button className="btn ghost" onClick={() => { setMapTab('mars'); S.set({ mapOpen: true }) }} data-testid="open-travel">🧭 Travel</button>
+                <button className="btn ghost" onClick={() => setStoryOpen(true)} data-testid="open-story">📖 Story</button>
+                <AudioPlayer />{/* the one Sound control (the app's top bar is hidden on a surface) */}
                 <button className="btn ghost" onClick={() => S.set({ helpOpen: true })} aria-label="Controls help">? <kbd>H</kbd></button>
                 <button className="btn" onClick={() => expedition.returnToOrbit()} data-testid="return-to-orbit">⤴ Return to orbit</button>
               </nav>
@@ -385,6 +422,10 @@ export default function MarsSiteExperience() {
                   ◎ {nearest.label} · <b>{pose.oppDist.toFixed(0)} m</b> · bearing {bearing(pose.x, pose.z, nearest.x, nearest.z).toFixed(0)}°
                 </div>
               )}
+              {!inspecting && weather.mode === 'storm' && (
+                <button className="surf-chip mwm-storm" onClick={() => weather.setStorm(false)} data-testid="weather-chip" title="A simulated dust storm (no weather model or historical observation drives it). Click to end it.">🌪 Simulated dust storm · end ✕</button>
+              )}
+              {!inspecting && <MarsGuideChip siteId={siteId} pose={pose} onOpenMap={() => { setMapTab('here'); S.set({ mapOpen: true }) }} />}
               {!inspecting && (
                 <button className="surf-chip mars-scene-note" data-open={sceneOpen ? 'on' : 'off'} data-testid="mars-scene-note" aria-expanded={sceneOpen}
                   title={sceneOpen ? def.origin.registration : `Scene: ${def.scene.label}`} onClick={() => setSceneOpen(!sceneOpen)}>
@@ -396,11 +437,12 @@ export default function MarsSiteExperience() {
               {S.banner && !inspecting && (
                 <div className="surf-banner" role="status" aria-live="assertive"><span>DISCOVERED</span><b>{labelOf(S.banner)}</b></div>
               )}
-              {near && !inspecting && !S.mapOpen && (
-                <div className="surf-prompt">
-                  <kbd>E</kbd> <span className="surf-prompt-text">Inspect <b>{labelOf(near)}</b></span>
-                  <button className="btn small" onClick={() => { setComponent(null); S.set({ panel: { objectId: near, tab: 'overview' }, banner: null }) }}>Inspect</button>
-                </div>
+              {near && !inspecting && !S.mapOpen && !storyOpen && (
+                <MarsContextCard mode="nearby" objectId={resolveObject(siteId, near)} label={labelOf(near)} kindLabel={(def.hardware.find((h) => h.id === near)?.kind ?? 'lander').toUpperCase()}
+                  locationText={`${site.name.split(' — ')[1] ?? site.name} · ${latLon(def.origin.latDeg, def.origin.lonEastDeg)}`} component={null} framed={() => 'whole'} onComponent={() => {}}
+                  onExplore={() => { setComponent(null); S.set({ panel: { objectId: near, tab: 'overview' }, banner: null }) }}
+                  onDetails={() => { setComponent(null); S.set({ panel: { objectId: near, tab: 'overview' }, banner: null }); setDetailsOpen(true) }}
+                  onStory={() => setStoryOpen(true)} onClose={() => {}} />
               )}
             </div>
             {!inspecting && (
@@ -417,24 +459,42 @@ export default function MarsSiteExperience() {
                     {pose.blocked && <span className="mars-blocked">Too steep or blocked — back up or turn</span>}
                   </div>
                 </div>
-                <p className="surf-provenance">
+                <p className="surf-provenance" tabIndex={0} title="Data sources (hover or focus to read in full)">
                   Terrain: {def.terrain.dtm} ({def.terrain.spacingM} m, USGS controlled HiRISE). Ground shade: {def.terrain.albedo}; grain finer than the data (under 0.5 m) ILLUSTRATIVE.{def.terrain.far && ` Far horizon: USGS controlled CTX DTMs at ${def.terrain.far.spacingM[0]} m over ${def.terrain.far.extentKm} km (${Math.round(def.terrain.far.validFraction * 100)} % covered), haze extent ILLUSTRATIVE.`} Sun: Mars24 at an ILLUSTRATIVE {def.scene.ltst}:00 local solar time. {def.scene.tauLabel}. Hardware: see each record (NASA model / documented reconstruction / simplified).
                   {marsLast.build && <span className="mars-build" data-testid="mars-build"> · Unity player {marsLast.build.id}</span>}
                 </p>
                 <div className="surf-bottom-right">
-                  <div className="surf-keys">
-                    <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive · <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> look · <kbd>Shift</kbd> faster · <kbd>E</kbd> inspect · <kbd>M</kbd> map · <kbd>Esc</kbd> pause
-                  </div>
+                  {/* touch devices drive with the on-screen joystick; the keyboard legend is for keyboards */}
+                  {touch ? <TouchStick /> : (
+                    <div className="surf-keys">
+                      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive · <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> look · <kbd>Shift</kbd> faster · <kbd>E</kbd> inspect · <kbd>M</kbd> map · <kbd>Esc</kbd> pause
+                    </div>
+                  )}
                 </div>
               </div>
             )}
           </div>
         )}
       </div>
-      {S.panel && def && ready && (
-        <Inspector siteId={siteId} def={def} ready={ready} hwId={S.panel.objectId} component={component} onComponent={setComponent} onClose={() => S.set({ panel: null })} />
+      {S.panel && def && ready && !storyOpen && (() => {
+        const hw = def.hardware.find((h) => h.id === S.panel!.objectId) ?? def.hardware[0]
+        const rep = ready.objects.find((o) => o.id === hw.id)
+        const present = new Set((rep?.components ?? []).filter((c) => c.renderers > 0).map((c) => c.id))
+        return (
+          <MarsContextCard mode="inspect" objectId={resolveObject(siteId, hw.id)} label={hw.label} kindLabel={hw.kind === 'rover' ? 'ROVER' : 'LANDER'}
+            locationText={`${site.name.split(' — ')[1] ?? site.name} · ${latLon(def.origin.latDeg, def.origin.lonEastDeg)}`}
+            component={component} framed={(c) => (framePart(c, present) ? 'part' : c.placement === 'inside' ? 'inside' : 'whole')} onComponent={setComponent}
+            onExplore={() => {}} onDetails={() => setDetailsOpen(true)} onStory={() => setStoryOpen(true)} onClose={() => { S.set({ panel: null }); setDetailsOpen(false) }} />
+        )
+      })()}
+      {S.panel && def && ready && detailsOpen && (
+        <Inspector siteId={siteId} def={def} ready={ready} hwId={S.panel.objectId} component={component} onComponent={setComponent} onClose={() => setDetailsOpen(false)} />
       )}
-      {S.mapOpen && ready && pose && def && <SiteMap ready={ready} pose={pose} def={def} onClose={() => S.set({ mapOpen: false })} />}
+      {storyOpen && def && (
+        <MissionStory missionId={def.missionId} siteId={siteId} onClose={() => setStoryOpen(false)}
+          onShow={() => { setComponent(null); S.set({ panel: { objectId: def.hardware[0].id, tab: 'overview' }, banner: null }) }} />
+      )}
+      {S.mapOpen && ready && pose && def && <MarsWorldMap siteId={siteId} ready={ready} pose={pose} initial={mapTab} onClose={() => S.set({ mapOpen: false })} />}
       {S.catalogueOpen && ready && def && (
         <DiscoveryCatalogue
           siteId={siteId}
@@ -462,7 +522,9 @@ export default function MarsSiteExperience() {
             <h2>Paused</h2>
             <button className="btn big" onClick={() => S.set({ paused: false })}>Resume exploration</button>
             <button className="btn ghost" onClick={() => S.set({ helpOpen: true })}>Controls</button>
+            <button className="btn ghost" onClick={() => { weather.setStorm(weather.mode !== 'storm'); S.set({ paused: false }) }} data-testid="weather-storm">{weather.mode === 'storm' ? '🌤 End the simulated dust storm' : '🌪 Simulate a dust storm'}</button>
             <button className="btn ghost" onClick={() => S.set({ mapOpen: true, paused: false })}>Site map</button>
+            <MissionControlButton />
             <button className="btn" onClick={() => expedition.returnToOrbit()} data-testid="return-to-orbit">⤴ Return to orbit</button>
           </div>
         </div>

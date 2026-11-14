@@ -100,6 +100,21 @@ export const lmstHours = (t: MarsTime, lonEastDeg: number) => mod(t.mstH - (mod(
 /** C-4: Local True Solar Time, hours */
 export const ltstHours = (t: MarsTime, lonEastDeg: number) => mod(lmstHours(t, lonEastDeg) + t.eotDeg / 15, 24)
 
+/**
+ * The UTC moment on a UTC date (YYYY-MM-DD) when the Local True Solar Time at an east longitude is ltstH — the same
+ * 2-minute search the Unity player uses (MarsTime.UtcForLtst), so web flights and the Unity scene show the same Sun.
+ */
+export function utcForLtst(utcDate: string, lonEastDeg: number, ltstH: number): number {
+  const t0 = Date.parse(utcDate + 'T00:00:00Z')
+  let best = t0, bestErr = Infinity
+  for (let k = 0; k <= 24 * 60; k += 2) {
+    const t = t0 + k * 60e3
+    const d = Math.abs(mod(ltstHours(marsTime(t), lonEastDeg) - ltstH + 12, 24) - 12)
+    if (d < bestErr) { bestErr = d; best = t }
+  }
+  return best
+}
+
 /** "hh:mm:ss" for an hour value (rounded to the second) */
 export function hms(h: number): string {
   const s = Math.round(mod(h, 24) * 3600) % 86400

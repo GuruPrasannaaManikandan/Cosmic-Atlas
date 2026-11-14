@@ -2,22 +2,20 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { OBJECTS, BY_ID, CosmicObject, positionOf, radiusLyOf, isDynamic } from '../data/catalog'
-import { nav, stepNavigation, updateNearest, interrupt, setCameraAt } from '../store/nav'
+import { nav, stepNavigation, updateNearest, interrupt, setCameraAt, clampToSolarSystem } from '../store/nav'
+import { openingActive } from '../opening/openingState'
 import { useStore, advanceSim } from '../store/store'
 import { Vec3, len, sub, add, toThree, fromThree, SUN_POS, LY_PER_AU } from '../astro/coords'
 import { adaptiveScale, compressDistance } from '../astro/scale'
 import { orbitPolylineLy, PLANET_ELEMENTS, planetRootPos } from '../astro/ephemeris'
 import * as T from './textures'
-import { buildGalaxy, buildCosmicWeb, buildBackdrop } from './procedural'
+import { buildGalaxy, buildBackdrop } from './procedural'
 import { labelState } from './labelState'
 import { Controls, pollOrbitalKeys } from './Controls'
 import { ship, stepShipPhysics } from '../travel/shipState'
 import { travelInput, travelView, pollTravelInput, settleTravelView, TravelControlsComponent } from '../travel/travelControls'
 import { SpacecraftModel } from '../travel/SpacecraftModel'
 import { WarpEffect } from '../travel/WarpEffect'
-import { eventState, stepEventTime, subscribeEventState } from '../events/eventState'
-import { CosmicEventLayer } from '../events/CosmicEventLayer'
-import { EventControls } from '../events/EventControls'
 import * as A from '../data/assetRegistry'
 import { stepTravel, travelEngineState } from '../travel/travelEngine'
 import { SOLAR_BODY_BY_ID, PLUTO_BODY, CHARON_PLUTO_MASS_RATIO, PLANET_RADIUS_KM } from '../data/solarSystem'
@@ -200,45 +198,15 @@ function ObjectVisual({ o }: { o: CosmicObject }) {
         </sprite>
       )
     case 'galaxy':
-      if (o.id === 'andromeda') {
-        return (
-          <group name="fade">
-            <mesh rotation={[-1.15, 0.4, -0.6]} scale={[3.8, 3.8, 1]}>
-              <planeGeometry args={[1, 1]} />
-              <meshBasicMaterial map={A.getAndromedaTexture()} transparent depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} opacity={0.92} />
-            </mesh>
-            <sprite scale={[1.8, 1.8, 1]}>
-              <spriteMaterial map={T.glowTexture('#ffd8a8')} transparent depthWrite={false} blending={THREE.AdditiveBlending} opacity={0.8} />
-            </sprite>
-          </group>
-        )
-      }
       return (
         <sprite scale={[3, 3, 1]} name="fade">
           <spriteMaterial map={T.spiralTexture(o.color)} transparent depthWrite={false} blending={THREE.AdditiveBlending} />
         </sprite>
       )
     case 'milkyway':
-      return (
-        <sprite scale={[3, 3, 1]} name="fade">
-          <spriteMaterial map={T.glowTexture('#bcd4ff')} transparent depthWrite={false} blending={THREE.AdditiveBlending} />
-        </sprite>
-      )
+      // the procedural particle model (Galaxy) IS the depiction; a glow billboard over it washed out the arms
+      return null
     case 'nebula':
-      if (o.id === 'carina-nebula') {
-        return (
-          <group name="fade">
-            <mesh scale={[3.5, 3.5, 1]}>
-              <planeGeometry args={[1, 1]} />
-              <meshBasicMaterial map={A.getCarinaTexture()} transparent depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} opacity={0.9} />
-            </mesh>
-            <mesh rotation={[0.4, 0.6, 0.2]} scale={[3.1, 3.1, 1]}>
-              <planeGeometry args={[1, 1]} />
-              <meshBasicMaterial map={A.getCarinaTexture()} transparent depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} opacity={0.65} />
-            </mesh>
-          </group>
-        )
-      }
       return (
         <sprite scale={[3, 3, 1]} name="fade">
           <spriteMaterial map={T.nebulaTexture(o.color)} transparent depthWrite={false} blending={THREE.AdditiveBlending} />
@@ -251,54 +219,14 @@ function ObjectVisual({ o }: { o: CosmicObject }) {
         </sprite>
       )
     case 'marker':
+      // the Orion Spur sits on the Sun: the opening marks that spot itself ("you are here"), so no disc over it
+      if (o.id === 'orion-arm') return null
       return (
         <sprite scale={[2, 2, 1]}>
           <spriteMaterial map={T.ringMarkerTexture(o.color)} transparent depthWrite={false} opacity={0.7} />
         </sprite>
       )
     case 'star':
-      if (o.id === 'betelgeuse') {
-        return (
-          <>
-            <mesh name="star-core">
-              <SphereGeo />
-              <meshStandardMaterial
-                map={A.getBetelgeuseTexture()}
-                emissiveMap={A.getBetelgeuseTexture()}
-                emissive="#ff4411"
-                emissiveIntensity={1.8}
-                roughness={0.95}
-                metalness={0}
-              />
-            </mesh>
-            <mesh scale={1.06}>
-              <SphereGeo />
-              <shaderMaterial
-                transparent
-                depthWrite={false}
-                blending={THREE.AdditiveBlending}
-                side={THREE.BackSide}
-                vertexShader={
-                  '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vN; void main(){ vN = normalize(normalMatrix*normal); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0);\n#include <logdepthbuf_vertex>\n}'
-                }
-                fragmentShader={`
-                  #include <common>
-                  #include <logdepthbuf_pars_fragment>
-                  varying vec3 vN;
-                  void main(){
-                    #include <logdepthbuf_fragment>
-                    float i = pow(max(0.0, 0.88 - dot(vN, vec3(0.0, 0.0, 1.0))), 2.2);
-                    gl_FragColor = vec4(1.0, 0.28, 0.08, 1.0) * i * 3.0;
-                  }
-                `}
-              />
-            </mesh>
-            <sprite scale={[6.0, 6.0, 1]} name="star-corona">
-              <spriteMaterial map={T.glowTexture('#ff3300')} transparent depthWrite={false} blending={THREE.AdditiveBlending} opacity={0.95} />
-            </sprite>
-          </>
-        )
-      }
       return (
         <>
           <mesh name="star-core">
@@ -814,14 +742,6 @@ function Objects() {
     const cam = nav.pos
     labelState.items.length = 0
 
-    if (eventState.activeId) {
-      list.forEach((o) => {
-        const g = refs.current[o.id]
-        if (g) g.visible = false
-      })
-      return
-    }
-
     for (const o of list) {
       const g = refs.current[o.id]
       if (!g) continue
@@ -1183,14 +1103,6 @@ function OrbitLines() {
   useFrame(() => {
     const hg = helioRef.current
     if (!hg) return
-    if (eventState.activeId) {
-      hg.visible = false
-      SATELLITE_SYSTEMS.forEach((s) => {
-        const g = satRefs.current[s.parentKey]
-        if (g) g.visible = false
-      })
-      return
-    }
 
     const st = useStore.getState()
     const ms = st.simMs
@@ -1222,7 +1134,7 @@ function OrbitLines() {
             baseOp = 0.0
           }
         }
-        ;(line.material as THREE.LineBasicMaterial).opacity = baseOp
+        ;(line.material as THREE.LineBasicMaterial).opacity = baseOp * (1 - 0.55 * homeFraming.k) // quieter behind the homepage
       })
     }
 
@@ -1293,29 +1205,14 @@ function Backdrop() {
   )
 }
 
-function GalaxyAndWeb() {
+/**
+ * The procedural Milky Way model (bulge, disk, four logarithmic arms; ILLUSTRATIVE, not a measured map). It is the
+ * visual context of the opening cinematic; inside the Solar System it fades to a faint band.
+ */
+function Galaxy() {
   const gal = useRef<THREE.Group>(null)
-  const web = useRef<THREE.Group>(null)
-  const grid = useRef<THREE.Group>(null)
   const quality = useStore((s) => s.quality)
-  const showGrid = useStore((s) => s.showGrid)
   const galGeo = useMemo(() => buildGalaxy(quality === 'performance' ? 25000 : quality === 'high' ? 110000 : 60000), [quality])
-  const webGeo = useMemo(() => buildCosmicWeb(quality === 'performance' ? 8000 : 22000), [quality])
-
-  const gridObj = useMemo(() => {
-    const g = new THREE.Group()
-    for (let r = 10000; r <= 50000; r += 10000) {
-      const pts: THREE.Vector3[] = []
-      for (let i = 0; i <= 128; i++) pts.push(new THREE.Vector3(Math.cos((i / 128) * 6.2832) * r, 0, Math.sin((i / 128) * 6.2832) * r))
-      g.add(
-        new THREE.Line(
-          new THREE.BufferGeometry().setFromPoints(pts),
-          new THREE.LineBasicMaterial({ color: '#2a5a7a', transparent: true, opacity: 0.5 })
-        )
-      )
-    }
-    return g
-  }, [])
 
   useFrame(() => {
     const S = nav.scale
@@ -1327,16 +1224,6 @@ function GalaxyAndWeb() {
       gal.current.scale.setScalar(1 / S)
       const mat = (gal.current.children[0] as THREE.Points).material as THREE.ShaderMaterial
       mat.uniforms.uFade.value = THREE.MathUtils.clamp(1.4 - Math.log10(Math.max(dGc, 1)) / 6.5, 0.15, 1)
-    }
-    if (grid.current) {
-      grid.current.visible = showGrid && dGc < 3e6
-      grid.current.position.set(rel[0] / S, rel[1] / S, rel[2] / S)
-      grid.current.scale.setScalar(1 / S)
-    }
-    if (web.current) {
-      web.current.visible = S > 500
-      web.current.position.set(rel[0] / S, rel[1] / S, rel[2] / S)
-      web.current.scale.setScalar(1 / S)
     }
   })
 
@@ -1358,48 +1245,7 @@ function GalaxyAndWeb() {
           />
         </points>
       </group>
-      <group ref={grid}>
-        <primitive object={gridObj} />
-      </group>
-      <group ref={web}>
-        <points geometry={webGeo} frustumCulled={false} raycast={() => null}>
-          <pointsMaterial size={1.3} sizeAttenuation={false} vertexColors transparent opacity={0.7} depthWrite={false} blending={THREE.AdditiveBlending} />
-        </points>
-      </group>
     </>
-  )
-}
-
-function DatasetLayer() {
-  const pts = useStore((s) => s.datasetPoints)
-  const ref = useRef<THREE.Points>(null)
-  const geo = useMemo(() => {
-    const g = new THREE.BufferGeometry()
-    const arr = new Float32Array(pts.length * 3)
-    pts.forEach((p, i) => {
-      const t = toThree(p.pos as Vec3)
-      arr[i * 3] = t[0]
-      arr[i * 3 + 1] = t[1]
-      arr[i * 3 + 2] = t[2]
-    })
-    g.setAttribute('position', new THREE.BufferAttribute(arr, 3))
-    return g
-  }, [pts])
-
-  useFrame(() => {
-    const g = ref.current
-    if (!g) return
-    const rel = toThree(sub([0, 0, 0], nav.pos))
-    g.position.set(rel[0] / nav.scale, rel[1] / nav.scale, rel[2] / nav.scale)
-    g.scale.setScalar(1 / nav.scale)
-  })
-
-  if (!pts.length) return null
-  return (
-    <points ref={ref} geometry={geo} frustumCulled={false} raycast={() => null}>
-      {/* dataset objects are real 3-D positions: depth-tested so planets in front hide them */}
-      <pointsMaterial size={6} sizeAttenuation={false} color="#ffe14d" depthWrite={false} transparent opacity={0.95} />
-    </points>
   )
 }
 
@@ -1440,6 +1286,43 @@ const rigInit = { done: false }
 export const travelCam = { fromShip: [0, 0, 0] as Vec3 }
 
 /** Drives navigation + time + camera each frame across Explore and Travel modes. */
+/**
+ * Homepage framing. Behind the homepage the explorer camera sits ~50 AU from the Sun (the end of the opening), so the
+ * Sun was centred behind the hero panel and Neptune's orbit crossed every card. While the homepage is shown the
+ * projection centre is moved into the open area right of the hero and above the mission cards, and the field of view
+ * narrows so the planets read; both ease back when the user leaves the homepage. The camera itself (navigation,
+ * travel, the opening) is untouched. Exposed as `homeFraming` for the orbit-line dimming.
+ */
+export const homeFraming = { k: 0 }
+const BASE_FOV = 55
+function HomeFraming() {
+  const { camera, size } = useThree()
+  useFrame((_, dtRaw) => {
+    const cam = camera as THREE.PerspectiveCamera
+    const st = useStore.getState()
+    const home = st.phase === 'intro' && !openingActive() && !st.surfaceSiteId
+    const wide = size.width >= 900 && size.width / size.height > 1.15
+    const want = home ? 1 : 0
+    homeFraming.k += (want - homeFraming.k) * (1 - Math.exp(-Math.min(dtRaw, 0.1) * 2.2))
+    if (Math.abs(homeFraming.k - want) < 1e-3) homeFraming.k = want
+    const k = homeFraming.k * homeFraming.k * (3 - 2 * homeFraming.k)
+    // where the scene centre should appear: right of the hero (max 560 px + gutter), above the ~250 px card strip
+    const cx = wide ? Math.min(size.width * 0.72, (Math.min(600, size.width * 0.45) + size.width) / 2) : size.width / 2
+    // narrow / portrait: the hero fills the width, so the system sits in the gap between the hero and the cards
+    const cy = wide ? Math.max(size.height * 0.36, (80 + size.height - 270) / 2) : size.height * 0.64
+    const ox = (size.width / 2 - cx) * k, oy = (size.height / 2 - cy) * k
+    const fov = BASE_FOV + (32 - BASE_FOV) * k
+    if (k < 1e-4) {
+      if (cam.view?.enabled || cam.fov !== BASE_FOV) { cam.clearViewOffset(); cam.fov = BASE_FOV; cam.updateProjectionMatrix() }
+      return
+    }
+    cam.fov = fov
+    cam.setViewOffset(size.width, size.height, ox, oy, size.width, size.height)
+    cam.updateProjectionMatrix()
+  })
+  return null
+}
+
 function Rig() {
   const { camera, scene } = useThree()
   if (typeof window !== 'undefined') {
@@ -1459,19 +1342,6 @@ function Rig() {
     }
 
     advanceSim(dt)
-
-    if (eventState.activeId) {
-      stepEventTime(dt)
-      const { yaw, pitch, dist } = eventState.cameraAngle
-      const cx = Math.sin(yaw) * Math.cos(pitch) * dist
-      const cy = Math.sin(pitch) * dist
-      const cz = Math.cos(yaw) * Math.cos(pitch) * dist
-      camera.position.set(cx, cy, cz)
-      camera.lookAt(0, 0, 0)
-      camera.updateMatrixWorld()
-      labelState.camera = camera
-      return
-    }
 
     if (st.phase === 'travel') {
       // TRAVEL MODE: Spacecraft simulation drives flight physics and camera
@@ -1569,14 +1439,13 @@ function Rig() {
 
     // EXPLORE / TOUR / INTRO MODE: Standard camera navigation
     const inp = inputRef
-    if (st.phase === 'intro') {
-      inp.yaw += dt * 0.025
-    }
     const keys = pollOrbitalKeys(dt) // arrows → view turn (into inp), WASD → translation
     if (travelEngineState.phase === 'traveling') {
       stepTravel(dt, st.simMs)
     } else {
       stepNavigation(dt, useStore.getState().simMs, inp, keys)
+      // free flight is confined to the Solar System; only the opening cinematic shows the Milky Way from outside
+      if (!openingActive()) clampToSolarSystem()
     }
     inp.yaw = 0
     inp.pitch = 0
@@ -1621,17 +1490,6 @@ function GLWatch() {
 
 function ActiveControls() {
   const phase = useStore((s) => s.phase)
-  const [eventActive, setEventActive] = useState(eventState.activeId !== null)
-
-  useEffect(() => {
-    return subscribeEventState(() => {
-      setEventActive(eventState.activeId !== null)
-    })
-  }, [])
-
-  if (eventActive) {
-    return <EventControls />
-  }
   return phase === 'travel' ? <TravelControlsComponent /> : <Controls.Component />
 }
 
@@ -1660,13 +1518,12 @@ export function CosmicCanvas() {
       <color attach="background" args={['#000004']} />
       <GLWatch />
       <Rig />
+      <HomeFraming />
       <Backdrop />
-      <GalaxyAndWeb />
+      <Galaxy />
       <OrbitLines />
       <AsteroidBeltLayer />
-      <DatasetLayer />
       <Objects />
-      <CosmicEventLayer />
       <SpacecraftLayer />
       <WarpEffect />
       <ActiveControls />

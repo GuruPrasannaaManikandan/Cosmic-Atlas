@@ -1,10 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { AudioPlayer } from '../ui/AudioPlayer'
+import { saveTorch } from './surfaceState'
+import { storyFor } from '../missions/stories'
+import { plainObject } from '../discovery/plain'
 import { useStore } from '../store/store'
 import { OBJECT_BY_ID, MISSION_BY_ID } from '../missions'
 import { SITE_BY_ID } from './sites'
 import { planetFor, EARTH_G } from './planets'
 import { hudEls } from './hudLayout'
 import { useSurface } from './surfaceState'
+import { MissionControlButton } from '../missionControl/MissionControl'
+import { present } from '../relive/presentState'
 import { SurfaceScene, DtmData } from './SurfaceScene'
 import { loadDtm, loadHorizon } from './terrain'
 import { TouchStick, TouchButtons, useTouchDevice } from './TouchControls'
@@ -84,23 +90,25 @@ function Hud({ touch }: { touch: boolean }) {
   const statusRef = useHudEl('status')
   const bottomRef = useHudEl('bottom')
   const promptRef = useHudEl('prompt')
-  const bannerRef = useHudEl('banner')
 
   return (
     <div className="surf-hud" data-inspecting={inspecting ? 'on' : undefined}>
       <header className="surf-top" ref={headerRef}>
         <div className="surf-top-info">
-          <span className="eyebrow">{planet.name.toUpperCase()} SURFACE · {MISSION_BY_ID[site.missionIds[0]].name.toUpperCase()}</span>
+          <span className="eyebrow">{planet.name.toUpperCase()} SURFACE · {MISSION_BY_ID[site.missionIds[0]].name.toUpperCase()}{site.bodyId === 'moon' ? ' · NEIL, LUNAR EXPLORER' : ''}</span>
           <b className="surf-top-title">{site.name}</b>
           <span className="surf-top-meta">
             g = {planet.gravity.value} m/s² · {new Date(simMs).toISOString().slice(0, 16).replace('T', ' ')} UTC · Sun {sunEl.toFixed(1)}° {sunEl > 0 ? `at ${azimuthDeg(sun).toFixed(0)}°` : '(below horizon)'}
           </span>
         </div>
         <nav className="surf-top-actions" aria-label="Surface actions">
+          <MissionControlButton />
           <button className="btn ghost" onClick={() => S.set({ mapOpen: true })}>🗺 Map <kbd>M</kbd></button>
           <button className="btn ghost" onClick={() => S.set({ camMode: S.camMode === 'third' ? 'first' : 'third' })}>
             {S.camMode === 'third' ? '👁 First person' : '🧑‍🚀 Third person'} <kbd>V</kbd>
           </button>
+          {site.bodyId === 'moon' && <TorchButton />}
+          <AudioPlayer />{/* the one Sound control (the app's top bar is hidden on a surface) */}
           <button className="btn ghost" onClick={() => S.set({ helpOpen: true })} aria-label="Controls help">? <kbd>H</kbd></button>
           <button className="btn" onClick={() => expedition.returnToOrbit()} data-testid="return-to-orbit">⤴ Return to orbit</button>
         </nav>
@@ -120,15 +128,12 @@ function Hud({ touch }: { touch: boolean }) {
         )}
       </div>
       <div className="surf-center">
-        {S.banner && !inspecting && (
-          <div className="surf-banner" role="status" aria-live="assertive" ref={bannerRef}>
-            <span>DISCOVERED</span>
-            <b>{OBJECT_BY_ID[S.banner].name}</b>
-          </div>
-        )}
-        {near && !inspecting && !S.mapOpen && (
-          <div className="surf-prompt" ref={promptRef}>
-            {!touch && <kbd>E</kbd>} <span className="surf-prompt-text">Inspect <b>{near.name}</b></span>
+        {/* a new find: when it is the object E acts on, the card takes the prompt's place (same Inspect action); when
+            another object is the nearest, the card sits above that object's prompt (E keeps meaning the nearest) */}
+        {S.banner && !inspecting && !S.mapOpen && <DiscoveryCard objectId={S.banner} refEl={promptRef} bodyId={site.bodyId} eKey={!near || near.id === S.banner} />}
+        {near && !inspecting && !S.mapOpen && (!S.banner || near.id !== S.banner) && (
+          <div className="surf-prompt" ref={S.banner ? undefined : promptRef}>
+            {!touch && <kbd>E</kbd>} <span className="surf-prompt-text">Inspect <b>{near.name}</b>{plainObject(near.id) && <span className="surf-prompt-plain">{plainObject(near.id)}</span>}</span>
             <button className="btn small" onClick={() => S.set({ panel: { objectId: near.id, tab: 'inspect' }, component: null, banner: null })}>Inspect</button>
           </div>
         )}
@@ -141,7 +146,7 @@ function Hud({ touch }: { touch: boolean }) {
               <MiniMap site={site} />
             </div>
           ) : (
-            <p className="surf-provenance">{site.terrainProvenance}</p>
+            <p className="surf-provenance" tabIndex={0} title="Data sources (hover or focus to read in full)">{site.terrainProvenance}</p>
           )}
           <div className="surf-bottom-right">
             {touch ? (
@@ -158,6 +163,42 @@ function Hud({ touch }: { touch: boolean }) {
   )
 }
 
+/** Neil's helmet torch: on / off (T) and the beam (wide / narrow); a manual choice is kept for the session */
+function TorchButton() {
+  const t = useSurface((s) => s.torch)
+  const set = useSurface((s) => s.set)
+  const put = (v: typeof t) => { set({ torch: v }); saveTorch(v) }
+  return (
+    <span className="surf-torch" role="group" aria-label="Helmet torch">
+      <button className={'btn ghost' + (t.on ? ' on' : '')} onClick={() => put({ ...t, on: !t.on, manual: true })} aria-pressed={t.on} data-testid="torch-toggle" title="Neil's helmet torch (lights what it falls on; no visible beam in a vacuum)">🔦 Torch {t.on ? 'on' : 'off'} <kbd>T</kbd></button>
+      {t.on && <button className="btn ghost small" onClick={() => put({ ...t, beam: t.beam === 'wide' ? 'narrow' : 'wide' })} data-testid="torch-beam" title="Beam width">{t.beam === 'wide' ? '◐ wide' : '◑ narrow'}</button>}
+    </span>
+  )
+}
+
+/**
+ * What Neil found, said at the moment he is close enough to see it (the scene's real proximity check): its name, the
+ * mission, what it is for, and why it matters — with Inspect. Compact; it fades after a few seconds.
+ */
+function DiscoveryCard({ objectId, refEl, bodyId, eKey }: { objectId: string; refEl: React.Ref<HTMLDivElement>; bodyId: string; eKey: boolean }) {
+  const o = OBJECT_BY_ID[objectId]
+  const set = useSurface((s) => s.set)
+  if (!o) return null
+  const m = MISSION_BY_ID[o.missionId]
+  const st = storyFor(objectId)
+  const part = (k: string) => st?.expanded.find((p) => p.part === k)?.text
+  const why = part('significance') ?? part('discoveries') ?? part('objectives') ?? st?.concise[1]?.text
+  return (
+    <div className="surf-discovery glass" role="status" aria-live="polite" ref={refEl} data-testid="discovery-card">
+      <span className="eyebrow">{bodyId === 'moon' ? 'NEIL DISCOVERED' : 'DISCOVERED'} · {m?.name.toUpperCase()}</span>
+      <b>{o.name}</b>
+      {plainObject(objectId) && <p className="small">{plainObject(objectId)}</p>}
+      {why && <p className="small muted"><b>Why it matters:</b> {why.length > 180 ? why.slice(0, 177).replace(/\s+\S*$/, '') + '…' : why}</p>}
+      <button className="btn small" onClick={() => set({ panel: { objectId, tab: 'inspect' }, component: null, banner: null })} data-testid="discovery-inspect">{eKey && <kbd>E</kbd>} Inspect</button>
+    </div>
+  )
+}
+
 function PauseMenu() {
   const set = useSurface((s) => s.set)
   return (
@@ -167,6 +208,7 @@ function PauseMenu() {
         <button className="btn big" onClick={() => set({ paused: false })}>Resume exploration</button>
         <button className="btn ghost" onClick={() => set({ helpOpen: true })}>Controls</button>
         <button className="btn ghost" onClick={() => set({ mapOpen: true, paused: false })}>Surface map</button>
+        <MissionControlButton />
         <button className="btn" onClick={() => expedition.returnToOrbit()} data-testid="return-to-orbit">⤴ Return to orbit</button>
       </div>
     </div>
@@ -203,9 +245,11 @@ export default function SurfaceExperience() {
   useEffect(() => {
     preloadNasaModel('apollo-lm')
     useSurface.getState().reset(siteId)
+    // back from a replay whose kept surface was lost: no landing intro, the snapshot is applied by the scene
+    if (siteId && present.pendingRestore?.world?.siteId === siteId) useSurface.getState().set({ intro: false })
     // the end of an expedition: the lander flies its last few hundred metres onto the measured terrain
     // (read-only here: a StrictMode re-mount must see the same answer; cleared once the landing has finished)
-    if (siteId && expedition.peekArrival(siteId)) useSurface.getState().set({ intro: true, lander: { phase: 'descent', t0: performance.now() + 900 } })
+    if (siteId && expedition.peekArrival(siteId)) useSurface.getState().set({ intro: true, landerAlt: 420, lander: { phase: 'descent', t0: performance.now() + 900 } }) // starts high: no "touchdown" before the lander is down
     useGuide.getState().reset()
     useNarrator.getState().stop()
     const site = siteId ? SITE_BY_ID[siteId] : null
@@ -256,7 +300,9 @@ export default function SurfaceExperience() {
           <div className="surf-intro" role="status" data-testid="surface-lander" data-phase={S.lander.phase}>
             <span className="eyebrow">{S.lander.phase === 'descent' ? 'LANDING' : 'LIFTOFF'} · CONCEPTUAL EXPEDITION LANDER</span>
             <b>{site.name}</b>
-            <span className="muted">{S.lander.phase === 'descent' ? 'Touchdown on the measured LROC terrain, beside the historic hardware' : 'Leaving the surface; the historic hardware stays where it was left'}</span>
+            <span className="muted" data-testid="lander-status">{S.lander.phase === 'descent'
+              ? (S.landerAlt > 0.3 ? `Powered descent · ${Math.round(S.landerAlt)} m above the landing point` : site.bodyId === 'moon' ? 'Touchdown on the measured LROC terrain. Neil is getting ready to step out.' : 'Touchdown on the measured terrain.')
+              : (S.landerAlt > 0.3 ? `Liftoff · ${Math.round(S.landerAlt)} m · the historic hardware stays where it was left` : 'Engines starting: Neil is aboard')}</span>
           </div>
         ) : S.intro ? (
           <div className="surf-intro" role="status">

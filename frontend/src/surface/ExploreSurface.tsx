@@ -85,7 +85,7 @@ export function SitePicker({ bodyId, onClose }: { bodyId: string; onClose: () =>
               <b className="site-card-title">{s.name}</b>
               <span className="site-card-meta">{latLonText(s.origin.latDeg, s.origin.lonEastDeg)}</span>
               <span className="site-card-text">{s.objects.length} historical objects at their LRO-measured positions · LROC terrain</span>
-              <button className="btn site-card-go" data-testid={`descend-${s.id}`} onClick={() => enterSite(s.id)}>Descend ▾</button>
+              <button className="btn site-card-go" data-testid={`descend-${s.id}`} onClick={() => enterSite(s.id)}>Descend →</button>
             </li>
           ))}
           {unitySites.map((s) => {
@@ -104,7 +104,7 @@ export function SitePicker({ bodyId, onClose }: { bodyId: string; onClose: () =>
                 <span className="site-card-text">{s.summary}</span>
                 {s.hardware && <span className="site-card-hw">{s.hardware}</span>}
                 <span className="site-card-scene">Scene: {s.scene.label}</span>
-                <button className="btn site-card-go" data-testid={`descend-${s.id}`} onClick={() => enterSite(s.id)}>Land ▾</button>
+                <button className="btn site-card-go" data-testid={`descend-${s.id}`} onClick={() => enterSite(s.id)}>Land here →</button>
               </li>
             )
           })}

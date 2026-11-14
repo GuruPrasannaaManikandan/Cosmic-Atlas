@@ -51,6 +51,14 @@ export function DiscoveryCatalogue({ siteId, siteName, missionId, pose, hardware
   const cfg = SITE_DISCOVERIES[siteId]
   const mission = MISSION_BY_ID[missionId]
   const [openLandmark, setOpenLandmark] = useState<string | null>(null)
+  // J closes it again (an open dialog is UI_INTERACTION, where the input manager passes only Esc on)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'KeyJ' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); onClose() }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
   if (!cfg) return null
   const lv = (k: string) => (levels[k] ?? 0) as Level
   const vehicles = Object.entries(cfg.objects).map(([hw, oid]) => ({ hw, obj: OBJECT_BY_ID[oid], pos: hardware.find((h) => h.id === hw) })).filter((v) => v.obj)

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { marsLast } from './marsBridge'
+import { useMarsSession } from './marsDestinations'
+import { useStore } from '../store/store'
 
 const KEY = 'cosmic-atlas.mars.minimap'
 const readPref = () => { try { return window.localStorage.getItem(KEY) !== 'hidden' } catch { return true } }
@@ -71,6 +73,26 @@ export function MarsMiniMap({ onOpen }: { onOpen: () => void }) {
           if (off) { ox = w / 2 + (dx / d) * lim; oy = h / 2 + (dy / d) * lim }
           ctx.fillStyle = '#fbbf24'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5
           ctx.beginPath(); ctx.arc(ox, oy, off ? 4 : 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+        }
+        // the THEIA carrier (CONCEPTUAL), landed: a small square along its heading
+        const cr = ready.carrier
+        if (cr) {
+          ctx.save(); ctx.translate(sx(cr.x), sy(cr.z)); ctx.rotate(cr.heading)
+          ctx.fillStyle = '#cbd5e1'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.2
+          ctx.fillRect(-4, -5, 8, 10); ctx.strokeRect(-4, -5, 8, 10)
+          ctx.restore()
+        }
+        // the destination guide (nearby navigation): a dashed line to the target, clamped to the edge when far
+        const appSite = useStore.getState().surfaceSiteId
+        const g = appSite ? useMarsSession.getState().guide[appSite] : null
+        if (g) {
+          let gx = sx(g.x), gy = sy(g.z)
+          const dx = gx - w / 2, dy = gy - h / 2, d = Math.hypot(dx, dy), lim = Math.min(w, h) / 2 - 8
+          if (d > lim) { gx = w / 2 + (dx / d) * lim; gy = h / 2 + (dy / d) * lim }
+          ctx.strokeStyle = 'rgba(103, 232, 249, 0.9)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3])
+          ctx.beginPath(); ctx.moveTo(w / 2, h / 2); ctx.lineTo(gx, gy); ctx.stroke(); ctx.setLineDash([])
+          ctx.fillStyle = '#67e8f9'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.2
+          ctx.beginPath(); ctx.moveTo(gx, gy - 6); ctx.lineTo(gx + 6, gy); ctx.lineTo(gx, gy + 6); ctx.lineTo(gx - 6, gy); ctx.closePath(); ctx.fill(); ctx.stroke()
         }
         // the rover: an arrow along its heading
         ctx.save(); ctx.translate(w / 2, h / 2); ctx.rotate(pose.heading)

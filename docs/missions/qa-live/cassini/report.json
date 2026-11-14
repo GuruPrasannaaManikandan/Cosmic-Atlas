@@ -1,0 +1,172 @@
+{
+ "base": "https://abandoned-but-not-forgotten.onrender.com",
+ "mission": "cassini",
+ "checks": [
+  {
+   "check": "D1 the Unity mission player starts and reports ready",
+   "pass": true,
+   "detail": {
+    "seconds": 22.0,
+    "ready": {
+     "mission": "cassini",
+     "parseMs": 217,
+     "warmMs": 0,
+     "bodies": [
+      {
+       "name": "spacecraft",
+       "samples": 7470
+      },
+      {
+       "name": "venus",
+       "samples": 3167
+      },
+      {
+       "name": "earth",
+       "samples": 2806
+      },
+      {
+       "name": "jupiter",
+       "samples": 2445
+      },
+      {
+       "name": "saturn",
+       "samples": 2445
+      },
+      {
+       "name": "spacecraft-saturn",
+       "samples": 44906
+      },
+      {
+       "name": "sun",
+       "samples": 4836
+      },
+      {
+       "name": "titan",
+       "samples": 10873
+      },
+      {
+       "name": "enceladus",
+       "samples": 20303
+      },
+      {
+       "name": "huygens",
+       "samples": 161
+      }
+     ],
+     "anchors": [
+      "iss",
+      "vims",
+      "cirs",
+      "uvis",
+      "radar",
+      "rss",
+      "caps",
+      "cda",
+      "inms",
+      "mag",
+      "mimi",
+      "rpws",
+      "huygens",
+      "hga",
+      "rtg",
+      "engine"
+     ],
+     "retrieved": "2026-11-13"
+    }
+   }
+  },
+  {
+   "check": "D2 the JPL Horizons trajectory loads in Unity (spacecraft samples, parse time)",
+   "pass": true,
+   "detail": {
+    "samples": 7470,
+    "parseMs": 217
+   }
+  },
+  {
+   "check": "D10 the launch opens the replay (reconstructed vehicle, T-clock), then hands over to the trajectory",
+   "pass": true,
+   "detail": {
+    "pad": "Countdown\nT\u22120:30\nVehicle\nTitan IVB/Centaur\nSite\nLaunch Complex 40, Cape Canaveral Air Station\nNASA photographs of the la",
+    "after": "Before the first trajectory sample\nAbove the visible surface\n148.45 million km ("
+   }
+  },
+  {
+   "check": "D3 every key event renders (screenshots) and the spacecraft is on screen",
+   "pass": true,
+   "detail": {
+    "shots": 15,
+    "fps": 59.7
+   }
+  },
+  {
+   "check": "D4 the read-out at the reference moment matches the published / reconstructed value",
+   "pass": true,
+   "detail": {
+    "km_above": 19963.0
+   }
+  },
+  {
+   "check": "D5 each spacecraft part is framed and labelled on the model",
+   "pass": true,
+   "detail": {
+    "parts": 16,
+    "framed": 16
+   }
+  },
+  {
+   "check": "D7 playback runs (median Unity frame rate over 8 s of playing)",
+   "pass": true,
+   "detail": {
+    "median": 59.8,
+    "samples": [
+     59.1,
+     59.3,
+     59.4,
+     59.7,
+     59.8,
+     59.8,
+     60.1,
+     60.5
+    ]
+   }
+  },
+  {
+   "check": "D8 closing the replay removes the player",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "D9 no console errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "check": "M1 the mission runs on a phone viewport (Pixel 7 emulation, touch)",
+   "pass": true,
+   "detail": {
+    "seconds": 21.3
+   }
+  },
+  {
+   "check": "M2 no horizontal overflow on the phone",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "M3 the read-out fits on the phone screen",
+   "pass": true,
+   "detail": [
+    8,
+    60,
+    282.6875,
+    147,
+    412,
+    839
+   ]
+  }
+ ],
+ "started": "2026-11-14 01:07:36",
+ "errors": [],
+ "summary": "12/12 passed"
+}

@@ -40,6 +40,16 @@ export interface ReplayDef {
 const OPPORTUNITY_LANDING = Date.parse('2004-01-25T04:54:00Z') // nasa-opportunity (catalogue landing)
 const OPPORTUNITY_LANDING_LON = 354.47417 // catalogue landing site
 
+/** the mission sol of a dated Opportunity event (date-only = midday UTC; month-only / year-only = approximate) */
+export function opportunitySolOf(date: string): { sol: number; approx: boolean } | null {
+  const approx = !/^\d{4}-\d{2}-\d{2}/.test(date)
+  const norm = /^\d{4}$/.test(date) ? date + '-07-01' : /^\d{4}-\d{2}$/.test(date) ? date + '-15' : date
+  const ms = dateMs(norm)
+  if (!(ms >= OPPORTUNITY_LANDING)) return null
+  const dateOnly = !/T\d{2}:\d{2}/.test(norm)
+  return { sol: missionSol(dateOnly ? ms + 12 * 3600e3 : ms, OPPORTUNITY_LANDING, OPPORTUNITY_LANDING_LON, 1), approx }
+}
+
 /** Opportunity's Victoria campaign: drives recorded in the scene's traverse file (reported by Unity at start-up) */
 function opportunityReplay(solRange: [number, number]): ReplayDef {
   const m = MISSION_BY_ID['mer-opportunity']

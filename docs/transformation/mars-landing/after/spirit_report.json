@@ -1,0 +1,170 @@
+{
+ "site": "mars-spirit",
+ "viewport": [
+  1600,
+  900
+ ],
+ "checks": [
+  {
+   "check": "O1 the opening flight has its phases (departure, cruise, approach, entry, parachute and powered descent)",
+   "pass": true,
+   "detail": [
+    "depart",
+    "cruise",
+    "approach",
+    "entry",
+    "landing"
+   ]
+  },
+  {
+   "check": "T0 the flight hands over to the carrier's arrival on the measured terrain",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "T1 the arrival plays descent -> touchdown -> ramp -> deployment -> close-up -> exploration",
+   "pass": true,
+   "detail": [
+    "descent",
+    "touchdown",
+    "door",
+    "deploy",
+    "ready",
+    "explore"
+   ]
+  },
+  {
+   "check": "G1 every wheel touches the rendered ground once THEIA is off the ramp and while driving (gap within +-3 cm)",
+   "pass": true,
+   "detail": {
+    "minGapM": -0.001,
+    "maxGapM": 0.003,
+    "driveSamples": 130,
+    "pitchMaxDeg": 3.2,
+    "rollMaxDeg": 5.1
+   }
+  },
+  {
+   "check": "G2 THEIA actually drove over the terrain (not a static pose)",
+   "pass": true,
+   "detail": {
+    "metres": 48.0
+   }
+  },
+  {
+   "check": "C1 the camera never goes under or into the terrain (clearance >= 0.5 m)",
+   "pass": true,
+   "detail": {
+    "minClearanceM": 1.76
+   }
+  },
+  {
+   "check": "C2 THEIA is in clear view (no terrain between camera and rover) after deployment and while driving (>= 97 % of samples)",
+   "pass": true,
+   "detail": {
+    "blocked": 0,
+    "samples": 193
+   }
+  },
+  {
+   "check": "V1 the close-up shows THEIA large on screen (>= 25 % of the height)",
+   "pass": true,
+   "detail": {
+    "readyMax": 0.5964295268058777
+   }
+  },
+  {
+   "check": "V2 THEIA stays clearly visible while exploring (>= 8 % of the screen height)",
+   "pass": true,
+   "detail": {
+    "min": 0.352
+   }
+  },
+  {
+   "check": "Z1 no console errors",
+   "pass": true,
+   "detail": []
+  }
+ ],
+ "phases": {
+  "descent": {
+   "n": 54,
+   "gapMin": 0.8046694397926331,
+   "gapMax": 302.50189208984375,
+   "camGroundMin": 6.450193405151367,
+   "sightFalse": 0,
+   "sightN": 54,
+   "screenMin": null,
+   "screenMax": null
+  },
+  "touchdown": {
+   "n": 18,
+   "gapMin": 0.8033948540687561,
+   "gapMax": 0.8378970623016357,
+   "camGroundMin": 6.450094699859619,
+   "sightFalse": 0,
+   "sightN": 18,
+   "screenMin": null,
+   "screenMax": null
+  },
+  "door": {
+   "n": 12,
+   "gapMin": 0.8033948540687561,
+   "gapMax": 0.8378970623016357,
+   "camGroundMin": 5.284427165985107,
+   "sightFalse": 0,
+   "sightN": 12,
+   "screenMin": null,
+   "screenMax": null
+  },
+  "deploy": {
+   "n": 37,
+   "gapMin": -0.03703421354293823,
+   "gapMax": 0.8646833896636963,
+   "camGroundMin": 2.7772042751312256,
+   "sightFalse": 0,
+   "sightN": 37,
+   "screenMin": 0.1505299210548401,
+   "screenMax": 0.34475475549697876
+  },
+  "ready": {
+   "n": 19,
+   "gapMin": -0.00011834502220153809,
+   "gapMax": 0.0006052851676940918,
+   "camGroundMin": 1.758100986480713,
+   "sightFalse": 0,
+   "sightN": 19,
+   "screenMin": 0.341375470161438,
+   "screenMax": 0.5964295268058777
+  },
+  "explore": {
+   "n": 7,
+   "gapMin": -0.00011834502220153809,
+   "gapMax": 0.0006052851676940918,
+   "camGroundMin": 3.032932758331299,
+   "sightFalse": 0,
+   "sightN": 7,
+   "screenMin": 0.45569106936454773,
+   "screenMax": 0.45569121837615967
+  }
+ },
+ "errors": [],
+ "flightPhases": [
+  "depart",
+  "cruise",
+  "approach",
+  "entry",
+  "landing"
+ ],
+ "drive": {
+  "gapMin": -0.0009851157665252686,
+  "gapMax": 0.0029886960983276367,
+  "sightFalse": 0,
+  "n": 130,
+  "camGroundMin": 2.9076309204101562,
+  "screenMin": 0.35184717178344727,
+  "pitchMax": 3.1666274070739746,
+  "rollMax": 5.146015644073486,
+  "dist": 47.99061655757414
+ }
+}

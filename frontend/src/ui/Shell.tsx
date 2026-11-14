@@ -8,7 +8,6 @@ import { formatDistance, unitToGalacticLB, sub, len, SUN_POS, LY_PER_AU } from '
 import { VALID_FROM, VALID_TO, isModelRange, planetRootPos } from '../astro/ephemeris'
 import { api, HorizonsResult } from './api'
 import { labelState } from '../scene/labelState'
-import { startEvent } from '../events/eventState'
 import { timelineEvents, missionsForBody } from '../missions'
 
 export const CAT_ICON: Record<string, string> = {
@@ -28,17 +27,14 @@ export const CAT_ICON: Record<string, string> = {
 }
 
 const GROUPS: { title: string; categoryKey: string; ids: string[] }[] = [
-  { title: 'Cosmic structures', categoryKey: 'cosmic', ids: ['laniakea', 'coma', 'virgo', 'local-sheet', 'local-group'] },
-  { title: 'Galaxies', categoryKey: 'galaxies', ids: ['milky-way', 'andromeda', 'm33'] },
-  { title: 'Milky Way landmarks', categoryKey: 'landmarks', ids: ['orion-arm', 'carina', 'alnitak', 'alnilam', 'mintaka', 'betelgeuse', 'pleiades', 'aldebaran'] },
-  { title: 'Solar System Planets', categoryKey: 'solar', ids: ['sun', 'mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'] },
-  { title: 'Dwarf Planets & Asteroids', categoryKey: 'solar', ids: ['ceres', 'vesta', 'pallas', 'hygiea', 'pluto', 'haumea', 'makemake', 'eris'] },
-  { title: 'Moons of Earth & Mars', categoryKey: 'solar', ids: ['moon', 'phobos', 'deimos'] },
-  { title: 'Moons of Jupiter', categoryKey: 'solar', ids: ['io', 'europa', 'ganymede', 'callisto', 'amalthea', 'thebe', 'metis', 'adrastea', 'himalia', 'elara'] },
-  { title: 'Moons of Saturn', categoryKey: 'solar', ids: ['mimas', 'enceladus', 'tethys', 'dione', 'rhea', 'titan', 'hyperion', 'iapetus', 'phoebe', 'janus', 'epimetheus', 'pan', 'atlas', 'prometheus', 'pandora', 'helene'] },
-  { title: 'Moons of Uranus', categoryKey: 'solar', ids: ['miranda', 'ariel', 'umbriel', 'titania', 'oberon', 'puck'] },
-  { title: 'Moons of Neptune', categoryKey: 'solar', ids: ['triton', 'proteus', 'nereid', 'larissa', 'galatea', 'despina'] },
-  { title: 'Moons of Pluto', categoryKey: 'solar', ids: ['charon', 'nix', 'hydra', 'kerberos', 'styx'] },
+  { title: 'Sun & planets', categoryKey: 'planets', ids: ['sun', 'mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'] },
+  { title: 'Moons of Earth & Mars', categoryKey: 'moons', ids: ['moon', 'phobos', 'deimos'] },
+  { title: 'Moons of Jupiter', categoryKey: 'moons', ids: ['io', 'europa', 'ganymede', 'callisto', 'amalthea', 'thebe', 'metis', 'adrastea', 'himalia', 'elara'] },
+  { title: 'Moons of Saturn', categoryKey: 'moons', ids: ['mimas', 'enceladus', 'tethys', 'dione', 'rhea', 'titan', 'hyperion', 'iapetus', 'phoebe', 'janus', 'epimetheus', 'pan', 'atlas', 'prometheus', 'pandora', 'helene'] },
+  { title: 'Moons of Uranus', categoryKey: 'moons', ids: ['miranda', 'ariel', 'umbriel', 'titania', 'oberon', 'puck'] },
+  { title: 'Moons of Neptune', categoryKey: 'moons', ids: ['triton', 'proteus', 'nereid', 'larissa', 'galatea', 'despina'] },
+  { title: 'Moons of Pluto', categoryKey: 'moons', ids: ['charon', 'nix', 'hydra', 'kerberos', 'styx'] },
+  { title: 'Dwarf planets & asteroids', categoryKey: 'small', ids: ['ceres', 'vesta', 'pallas', 'hygiea', 'pluto', 'haumea', 'makemake', 'eris'] },
 ]
 
 /** Hook re-rendering a component at a fixed interval (for values read from the mutable nav state). */
@@ -55,10 +51,7 @@ export function Browser() {
   const [filterTab, setFilterTab] = useState<string>('all')
   const [searchFilter, setSearchFilter] = useState<string>('')
 
-  const live = OBJECTS.filter((o) => o.provenance === 'live-catalogue')
-  const allGroups = live.length
-    ? [...GROUPS, { title: 'Live catalogue results', categoryKey: 'live', ids: live.map((o) => o.id) }]
-    : GROUPS
+  const allGroups = GROUPS
 
   const displayedGroups = useMemo(() => {
     let grps = allGroups
@@ -84,8 +77,8 @@ export function Browser() {
     <aside className="panel left glass" key={objectsVersion} aria-label="Object browser">
       <div className="panel-head">
         <div>
-          <div className="eyebrow">Catalogue</div>
-          <h3>Cosmic Objects</h3>
+          <div className="eyebrow">Solar System</div>
+          <h3>Planets &amp; moons</h3>
         </div>
         <button
           className="icon-btn"
@@ -99,13 +92,9 @@ export function Browser() {
 
       <div className="cat-tabs" role="tablist" aria-label="Object categories">
         <button className={'cat-tab' + (filterTab === 'all' ? ' active' : '')} onClick={() => setFilterTab('all')}>All</button>
-        <button className={'cat-tab' + (filterTab === 'cosmic' ? ' active' : '')} onClick={() => setFilterTab('cosmic')}>Cosmic</button>
-        <button className={'cat-tab' + (filterTab === 'galaxies' ? ' active' : '')} onClick={() => setFilterTab('galaxies')}>Galaxies</button>
-        <button className={'cat-tab' + (filterTab === 'landmarks' ? ' active' : '')} onClick={() => setFilterTab('landmarks')}>Landmarks</button>
-        <button className={'cat-tab' + (filterTab === 'solar' ? ' active' : '')} onClick={() => setFilterTab('solar')}>Solar</button>
-        {live.length > 0 && (
-          <button className={'cat-tab' + (filterTab === 'live' ? ' active' : '')} onClick={() => setFilterTab('live')}>Live ({live.length})</button>
-        )}
+        <button className={'cat-tab' + (filterTab === 'planets' ? ' active' : '')} onClick={() => setFilterTab('planets')}>Planets</button>
+        <button className={'cat-tab' + (filterTab === 'moons' ? ' active' : '')} onClick={() => setFilterTab('moons')}>Moons</button>
+        <button className={'cat-tab' + (filterTab === 'small' ? ' active' : '')} onClick={() => setFilterTab('small')}>Small bodies</button>
       </div>
 
       <input
@@ -201,7 +190,7 @@ export function Info() {
     const rJpl = Math.hypot(...h.vector_au)
     const deltaKm = Math.abs(rJpl - rMine) * 149.5978707
     setHz({
-      text: `JPL Horizons: ${rJpl.toFixed(4)} AU · Atlas model: ${rMine.toFixed(4)} AU (Δ ${deltaKm.toFixed(2)} million km)`,
+      text: `JPL Horizons: ${rJpl.toFixed(4)} AU · Keplerian model: ${rMine.toFixed(4)} AU (Δ ${deltaKm.toFixed(2)} million km)`,
     })
   }
 
@@ -252,35 +241,6 @@ export function Info() {
         {(o.id === 'moon' || o.id === 'mars') && (
           <button className="btn exp-start-btn" data-testid={`info-expedition-${o.id}`} onClick={() => expedition.start(o.id as 'moon' | 'mars')} title="Depart from Earth, fly there and land at a historic site">
             🚀 Begin expedition to {o.id === 'moon' ? 'the Moon' : 'Mars'}
-          </button>
-        )}
-        {o.id === 'betelgeuse' && (
-          <button
-            className="btn action-supernova-btn"
-            onClick={() => startEvent('supernova-betelgeuse')}
-            title="Launch hypothetical Type II-P Supernova simulation"
-            style={{
-              background: 'linear-gradient(135deg, rgba(255, 69, 0, 0.4), rgba(255, 140, 0, 0.2))',
-              border: '1px solid rgba(255, 100, 50, 0.6)',
-              color: '#fff',
-              fontWeight: 600,
-            }}
-          >
-            💥 Simulate Supernova
-          </button>
-        )}
-        {o.id === 'carina' && (
-          <button
-            className="btn"
-            onClick={() => startEvent('nebula-carina')}
-            title="Launch Carina Star-Forming Pillars simulation"
-            style={{
-              background: 'linear-gradient(135deg, rgba(0, 229, 192, 0.4), rgba(255, 42, 75, 0.2))',
-              border: '1px solid rgba(0, 229, 192, 0.6)',
-              color: '#fff',
-            }}
-          >
-            ✨ Explore Gas Pillars
           </button>
         )}
         <button
@@ -675,13 +635,13 @@ export function TourCard() {
     return (
       <div className="tourcard glass done" aria-label="Tour completion">
         <div className="tc-head">
-          <span className="eyebrow violet">✦ FIND HOME · COMPLETED</span>
-          <span className="pill dwelling">Arrived</span>
+          <span className="eyebrow violet">✦ SOLAR SYSTEM TOUR · COMPLETED</span>
+          <span className="pill dwelling">Complete</span>
         </div>
-        <h3>Welcome Home — Earth</h3>
-        <p className="stage-title">Stage 6 of 6 · Terrestrial Arrival</p>
+        <h3>Tour complete</h3>
+        <p className="stage-title">Stage {STAGES.length} of {STAGES.length} · {STAGES[STAGES.length - 1]}</p>
         <p className="tc-text">
-          You have traversed over 1 billion light-years: from the filaments of the Laniakea Supercluster, past local spiral galaxies, down through the Orion Arm and stellar nurseries, to the third rock from the Sun.
+          You have flown from the Sun to Neptune. Every world on this route has been visited by spacecraft; on the Moon and Mars the machines are still there. Choose Explore to walk or drive among them.
         </p>
 
         <h4 style={{ margin: '10px 0 4px', fontSize: '11px', textTransform: 'uppercase', color: 'var(--mut)' }}>
@@ -704,7 +664,7 @@ export function TourCard() {
         </div>
 
         <p className="small muted" style={{ marginTop: '8px' }}>
-          Earth’s texture is procedural. The Moon is exaggerated in scale for clear visibility.
+          Planet sizes are exaggerated for visibility; positions come from an approximate Keplerian model.
         </p>
 
         <div className="actions" style={{ marginTop: '14px' }}>
@@ -719,6 +679,9 @@ export function TourCard() {
           </button>
           <button className="btn" onClick={() => travel('sun')}>
             ☀ Solar System
+          </button>
+          <button className="btn" onClick={() => travel('mars')}>
+            ● Mars
           </button>
           <button className="btn" onClick={() => startTour()}>
             ↻ Restart Tour
@@ -744,9 +707,9 @@ export function TourCard() {
   }[tourStatus]
 
   return (
-    <div className={'tourcard glass' + (collapsed ? ' collapsed' : '')} aria-label="FIND HOME Tour progress">
+    <div className={'tourcard glass' + (collapsed ? ' collapsed' : '')} aria-label="Solar System tour progress">
       <div className="tc-head">
-        <span className="eyebrow violet">✦ FIND HOME · Stage {step.stage}/6</span>
+        <span className="eyebrow violet">✦ SOLAR SYSTEM TOUR · Stage {step.stage}/{STAGES.length}</span>
         <span className={'pill ' + tourStatus}>{label}</span>
         <button
           className="icon-btn sm"
@@ -758,8 +721,8 @@ export function TourCard() {
         </button>
       </div>
 
-      <div className="stages-stepper" title={`Stage ${step.stage} of 6: ${STAGES[step.stage - 1]}`}>
-        {[1, 2, 3, 4, 5, 6].map((s) => (
+      <div className="stages-stepper" title={`Stage ${step.stage} of ${STAGES.length}: ${STAGES[step.stage - 1]}`}>
+        {STAGES.map((_, i) => i + 1).map((s) => (
           <div
             key={s}
             className={'stage-step-dot' + (s === step.stage ? ' active' : s < step.stage ? ' passed' : '')}

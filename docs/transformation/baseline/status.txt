@@ -1,0 +1,54 @@
+﻿ M frontend/src/discovery/DiscoveryCatalogue.tsx
+ M frontend/src/expedition/expedition.ts
+ M frontend/src/input/appInput.ts
+ M frontend/src/input/inputManager.ts
+ M frontend/src/mars/MarsExperience.tsx
+ M frontend/src/mars/MarsMiniMap.tsx
+ M frontend/src/mars/MarsSiteExperience.tsx
+ M frontend/src/mars/TheiaArrival.tsx
+ M frontend/src/mars/mars.css
+ M frontend/src/mars/marsBridge.ts
+ M frontend/src/missions/catalog/moon.ts
+ M frontend/src/missions/sources.ts
+ M frontend/src/realism/marsTime.ts
+ M frontend/src/relive/ReliveMission.tsx
+ M frontend/src/relive/audio.ts
+ M frontend/src/relive/expedition.test.ts
+ M frontend/src/relive/expeditionFlight.ts
+ M frontend/src/relive/flight.ts
+ M frontend/src/relive/player.ts
+ M frontend/src/relive/relive.css
+ M frontend/src/relive/relive.test.ts
+ M frontend/src/relive/scene/ReliveScene.tsx
+ M frontend/src/relive/scene/effects.tsx
+ M frontend/src/relive/scene/env.tsx
+ M frontend/src/relive/scene/live.ts
+ M frontend/src/relive/scripts/apollo11.ts
+ M frontend/src/relive/scripts/opportunity.ts
+ M frontend/src/relive/types.ts
+ M frontend/src/surface/SurfaceExperience.tsx
+ M frontend/src/surface/SurfaceScene.tsx
+ M frontend/src/surface/surfaceState.ts
+ M frontend/src/ui/App.tsx
+ M frontend/src/ui/TopNav.tsx
+ M frontend/src/ui/styles.css
+ M scripts/e2e/abandoned_journey_check.py
+ M scripts/e2e/expedition_check.py
+ M scripts/e2e/m4_sites_check.py
+ M unity/CosmicAtlas/Assets/CosmicAtlas/Runtime/Mars/MarsPrototype.Carrier.cs
+ M unity/CosmicAtlas/Assets/CosmicAtlas/Runtime/Mars/MarsPrototype.Explorer.cs
+ M unity/CosmicAtlas/Assets/CosmicAtlas/Runtime/Mars/MarsPrototype.Sites.cs
+ M unity/CosmicAtlas/Assets/CosmicAtlas/Scenes/MarsPrototype.unity
+?? docs/transformation/baseline/status.txt
+?? docs/transformation/baseline/working-tree.patch
+?? frontend/src/missionControl/MissionControl.tsx
+?? frontend/src/missionControl/missionControl.css
+?? frontend/src/missionControl/missionControl.test.ts
+?? frontend/src/missionControl/missionState.ts
+?? frontend/src/relive/PresentReturn.tsx
+?? frontend/src/relive/lifecycle.test.ts
+?? frontend/src/relive/presentState.test.ts
+?? frontend/src/relive/presentState.ts
+?? frontend/src/relive/records.test.ts
+?? frontend/src/relive/records.ts
+?? frontend/src/relive/scene/quality.ts

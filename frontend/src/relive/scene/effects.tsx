@@ -97,9 +97,12 @@ export function Stars({ opacity = 1 }: { opacity?: number }) {
     g.setAttribute('color', new THREE.BufferAttribute(col, 3))
     return g
   }, [])
-  const mat = useMemo(() => new THREE.PointsMaterial({ size: 1.6, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false }), [])
+  const mat = useMemo(() => new THREE.PointsMaterial({ size: 1.6, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, fog: false }), [])
   useFrame(() => {
     ref.current.position.copy(camera.position)
+    // the star shell sits at half the far plane: behind every body, so the depth test hides the stars behind a planet
+    // (at 1e5 m it was IN FRONT of Mars whenever the camera was more than ~100 km from the surface: stars on the disc)
+    ref.current.scale.setScalar(((camera as THREE.PerspectiveCamera).far * 0.5) / 1e5)
     const inAir = live.frame?.env === 'earth' || live.frame?.env === 'mars-local'
     mat.opacity = opacity * (inAir ? Math.max(0, 1 - live.pressure * 8 * live.day) : 1)
   })
@@ -152,6 +155,8 @@ export function SkyDome({ zenith, horizon, scaleH }: { zenith: string; horizon: 
     const f = live.frame
     if (!f) return
     ref.current.position.copy(camera.position)
+    // the sky is a background: at infinity, behind the terrain and the planet (at 9e4 m it tinted any body farther away)
+    ref.current.scale.setScalar(((camera as THREE.PerspectiveCamera).far * 0.45) / 9e4)
     const camAlt = f.alt + (camera.position.dot(new THREE.Vector3(...f.up)))
     const k = Math.exp(-Math.max(0, camAlt) / scaleH)
     mat.uniforms.uK.value = Math.min(1, k * 1.15)
@@ -185,13 +190,22 @@ const rimVert = /* glsl */ `
     #include <logdepthbuf_vertex>
   }`
 /** thin glowing limb of an atmosphere seen from space */
-export function AtmosphereRim({ radius, color }: { radius: number; color: string }) {
+/** the thin glow of a planet's atmosphere, centred on that planet (scene coordinates are relative to the subject) */
+export function AtmosphereRim({ radius, color, id }: { radius: number; color: string; id: 'earth' | 'mars' }) {
+  const ref = useRef<THREE.Mesh>(null!)
   const mat = useMemo(() => new THREE.ShaderMaterial({
     vertexShader: rimVert, fragmentShader: rimFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide,
     uniforms: { uC: { value: new THREE.Color(color) }, uSun: { value: new THREE.Vector3(1, 0, 0) } },
   }), [color])
-  useFrame(() => { if (live.frame) mat.uniforms.uSun.value.set(...live.frame.sun) })
-  return <mesh material={mat} scale={radius * 1.018}><sphereGeometry args={[1, 96, 48]} /></mesh>
+  useFrame(() => {
+    const f = live.frame
+    if (!f) return
+    mat.uniforms.uSun.value.set(...f.sun)
+    const b = f.bodies.find((x) => x.id === id)
+    ref.current.visible = !!b
+    if (b) { const fo = f.focus; ref.current.position.set(b.pos[0] - fo[0], b.pos[1] - fo[1], b.pos[2] - fo[2]) }
+  })
+  return <mesh ref={ref} material={mat} scale={radius * 1.018}><sphereGeometry args={[1, 96, 48]} /></mesh>
 }
 
 /** entry plasma: an additive glow ahead of and behind the heat shield */
@@ -233,4 +247,28 @@ export function Marker({ color = '#9ff3ff', visible }: { color?: string; visible
       <spriteMaterial map={tex} color={color} sizeAttenuation={false} depthTest={false} transparent />
     </sprite>
   )
+}
+
+/**
+ * Mars aerial perspective: an exponential haze whose density follows the atmosphere's scale height (11.1 km) at the
+ * CAMERA's height, so distant terrain fades into the sky near the ground, the planet sharpens as the view climbs, and
+ * from orbit there is none. A dust storm (frame.dust) thickens it. Density and colour are ILLUSTRATIVE.
+ */
+export function MarsHaze() {
+  const { scene } = useThree()
+  const fog = useMemo(() => new THREE.FogExp2('#c79d78', 0), [])
+  useFrame(() => {
+    const f = live.frame
+    const mars = !!f && (f.env === 'mars' || f.env === 'mars-local')
+    if (!mars) { if (scene.fog === fog) scene.fog = null; return }
+    if (scene.fog !== fog) scene.fog = fog
+    const h = f!.env === 'mars'
+      ? Math.hypot(f!.focus[0] + live.camEye[0], f!.focus[1] + live.camEye[1], f!.focus[2] + live.camEye[2]) - 3396.2e3
+      : f!.alt + live.camEye[1]
+    const dust = f!.dust ?? 0
+    fog.density = 1.6e-5 * (1 + 5 * dust) * Math.exp(-Math.max(0, h) / 11100)
+    const k = 0.35 + 0.65 * live.day
+    fog.color.setRGB(0.78 * k, 0.6 * k, 0.46 * k)
+  })
+  return null
 }

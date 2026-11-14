@@ -1,6 +1,27 @@
 import { SoundtrackCategory, SOUNDTRACKS } from './types'
 
+/**
+ * THE app's audio engine — the one AudioContext and the one set of user controls (docs 08-PLANETARY-AUDIO).
+ *
+ *   master ─┬─ ambience   environment beds: wind, dust storms (planetaryAudio.ts)
+ *           ├─ mechanical vehicles and equipment: THEIA, the carrier, rockets, instruments
+ *           ├─ mission    replay cues and the historical / radio layer (relive/audio.ts)
+ *           └─ cinematic  optional generated music (off by default) and interface clicks
+ *   narration: the browser's speech synthesis, given narrationVolume() (it cannot be routed through Web Audio)
+ *
+ * Every sound goes through a bus, every bus through the master, and the master is 0 when muted — nothing bypasses it.
+ * Settings persist (localStorage); the context starts on the first user gesture (browser autoplay rules).
+ */
+export type AudioBus = 'ambience' | 'mechanical' | 'mission' | 'cinematic'
+export interface AudioSettings { muted: boolean; master: number; ambience: number; mechanical: number; mission: number; narration: number; cinematic: number }
+const SETTINGS_KEY = 'abnf.audio.v1'
+const DEFAULTS: AudioSettings = { muted: false, master: 0.65, ambience: 0.8, mechanical: 0.8, mission: 0.9, narration: 1, cinematic: 0.5 }
+
 export class CosmicAudioEngine {
+  private settings: AudioSettings = { ...DEFAULTS }
+  private buses: Partial<Record<AudioBus, GainNode>> = {}
+  private duck = 1
+  private gestureHooked = false
   private ctx: AudioContext | null = null
   private masterGain: GainNode | null = null
   private musicGain: GainNode | null = null
@@ -25,17 +46,84 @@ export class CosmicAudioEngine {
   private listeners = new Set<() => void>()
 
   constructor() {
-    // Restore persistent session preferences
+    // Restore persistent preferences (the old single volume / mute keys are migrated)
     try {
-      const savedVol = localStorage.getItem('cosmic_audio_vol')
-      if (savedVol !== null) this.volume = Math.max(0, Math.min(1, parseFloat(savedVol)))
-      const savedMute = localStorage.getItem('cosmic_audio_mute')
-      if (savedMute !== null) this.isMuted = savedMute === 'true'
+      const saved = localStorage.getItem(SETTINGS_KEY)
+      if (saved) this.settings = { ...DEFAULTS, ...JSON.parse(saved) }
+      else {
+        const savedVol = localStorage.getItem('cosmic_audio_vol')
+        if (savedVol !== null) this.settings.master = Math.max(0, Math.min(1, parseFloat(savedVol)))
+        const savedMute = localStorage.getItem('cosmic_audio_mute')
+        if (savedMute !== null) this.settings.muted = savedMute === 'true'
+      }
+      this.volume = this.settings.master
+      this.isMuted = this.settings.muted
+      this.musicVolume = this.settings.cinematic
       const savedTrack = localStorage.getItem('cosmic_audio_track') as SoundtrackCategory
       if (savedTrack && SOUNDTRACKS[savedTrack]) this.currentTrack = savedTrack
     } catch {
       // Ignore local storage errors
     }
+    this.hookGesture()
+  }
+
+  /** browsers start audio only after a user gesture: the first pointer or key press anywhere starts the context */
+  private hookGesture() {
+    if (this.gestureHooked || typeof window === 'undefined') return
+    this.gestureHooked = true
+    const go = () => { void this.unlock().then(() => { if (this.ctx?.state === 'running') { window.removeEventListener('pointerdown', go, true); window.removeEventListener('keydown', go, true) } }) }
+    window.addEventListener('pointerdown', go, true)
+    window.addEventListener('keydown', go, true)
+  }
+
+  private persist() {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings)) } catch { /* private mode */ }
+  }
+
+  /** the shared context and a bus, for the planetary and mission audio controllers (null until a gesture started it) */
+  public bus(name: AudioBus): { ctx: AudioContext; node: GainNode } | null {
+    this.initContext()
+    const n = this.buses[name]
+    return this.ctx && n ? { ctx: this.ctx, node: n } : null
+  }
+
+  public getSettings(): AudioSettings { return { ...this.settings } }
+
+  /** a category's volume (0..1) */
+  public setCategory(name: keyof Omit<AudioSettings, 'muted' | 'master'>, v: number) {
+    this.settings[name] = Math.max(0, Math.min(1, v))
+    if (name === 'cinematic') this.musicVolume = this.settings.cinematic
+    this.persist()
+    this.applyBuses()
+    this.notify()
+  }
+
+  private applyBuses() {
+    if (!this.ctx) return
+    const t = this.ctx.currentTime
+    const S = this.settings
+    this.buses.ambience?.gain.setTargetAtTime(S.ambience * this.duck, t, 0.25)
+    this.buses.mechanical?.gain.setTargetAtTime(S.mechanical * (0.5 + 0.5 * this.duck), t, 0.25)
+    this.buses.mission?.gain.setTargetAtTime(S.mission, t, 0.1)
+    this.buses.cinematic?.gain.setTargetAtTime(S.cinematic * this.duck, t, 0.25)
+  }
+
+  /** narration is speaking: the environment steps back (and comes back gently afterwards) */
+  public setDucked(on: boolean) {
+    const d = on ? 0.35 : 1
+    if (d === this.duck) return
+    this.duck = d
+    this.applyBuses()
+  }
+
+  /** the speech synthesis volume (0..1): master × narration, 0 when muted */
+  public narrationVolume(): number {
+    return this.settings.muted ? 0 : this.settings.master * this.settings.narration
+  }
+
+  /** 'running' once a gesture has started the context; 'locked' before that */
+  public status(): 'running' | 'locked' {
+    return this.ctx?.state === 'running' ? 'running' : 'locked'
   }
 
   public subscribe(fn: () => void) {
@@ -61,13 +149,22 @@ export class CosmicAudioEngine {
       this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : this.volume, this.ctx.currentTime)
       this.masterGain.connect(this.ctx.destination)
 
+      for (const b of ['ambience', 'mechanical', 'mission', 'cinematic'] as AudioBus[]) {
+        const g = this.ctx.createGain()
+        g.gain.value = 0
+        g.connect(this.masterGain)
+        this.buses[b] = g
+      }
+      this.applyBuses()
+      // the generated music and the interface clicks are the optional "cinematic" category
       this.musicGain = this.ctx.createGain()
       this.musicGain.gain.setValueAtTime(0.7, this.ctx.currentTime)
-      this.musicGain.connect(this.masterGain)
+      this.musicGain.connect(this.buses.cinematic!)
 
       this.sfxGain = this.ctx.createGain()
       this.sfxGain.gain.setValueAtTime(0.5, this.ctx.currentTime)
-      this.sfxGain.connect(this.masterGain)
+      this.sfxGain.connect(this.buses.cinematic!)
+      this.ctx.onstatechange = () => this.notify()
     } catch (e) {
       console.warn('Cosmic Audio Engine could not initialize Web Audio context:', e)
     }
@@ -109,11 +206,7 @@ export class CosmicAudioEngine {
   }
 
   public setMusicVolume(vol: number) {
-    this.musicVolume = Math.max(0, Math.min(1, vol))
-    if (this.musicGain && this.ctx) {
-      this.musicGain.gain.setTargetAtTime(this.musicVolume, this.ctx.currentTime, 0.05)
-    }
-    this.notify()
+    this.setCategory('cinematic', vol)
   }
 
   public setSfxVolume(vol: number) {
@@ -200,9 +293,8 @@ export class CosmicAudioEngine {
 
   public setVolume(vol: number) {
     this.volume = Math.max(0, Math.min(1, vol))
-    try {
-      localStorage.setItem('cosmic_audio_vol', String(this.volume))
-    } catch {}
+    this.settings.master = this.volume
+    this.persist()
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setTargetAtTime(this.isMuted ? 0 : this.volume, this.ctx.currentTime, 0.05)
     }
@@ -211,9 +303,10 @@ export class CosmicAudioEngine {
 
   public setMuted(muted: boolean) {
     this.isMuted = muted
-    try {
-      localStorage.setItem('cosmic_audio_mute', String(this.isMuted))
-    } catch {}
+    this.settings.muted = muted
+    this.persist()
+    // narration is speech synthesis: muting stops it at once
+    if (muted && typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel()
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setTargetAtTime(this.isMuted ? 0 : this.volume, this.ctx.currentTime, 0.05)
     }
@@ -677,3 +770,15 @@ export class CosmicAudioEngine {
 }
 
 export const audio = new CosmicAudioEngine()
+
+/** read-only probe for the browser checks: the gains actually applied on the audio graph (after their ramps) */
+if (typeof window !== 'undefined') {
+  (window as unknown as { __soundProbe?: unknown }).__soundProbe = () => {
+    const a = audio as unknown as { ctx: AudioContext | null; masterGain: GainNode | null; buses: Partial<Record<AudioBus, GainNode>>; duck: number }
+    const r = (n: number | undefined) => (n === undefined ? null : Math.round(n * 1000) / 1000)
+    return {
+      state: a.ctx?.state ?? 'none', settings: audio.getSettings(), master: r(a.masterGain?.gain.value), duck: a.duck, narration: audio.narrationVolume(),
+      buses: Object.fromEntries(Object.entries(a.buses).map(([k, g]) => [k, r(g?.gain.value)])),
+    }
+  }
+}

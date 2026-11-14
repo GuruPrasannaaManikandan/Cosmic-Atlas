@@ -2,32 +2,30 @@ import { useEffect, useRef, useState } from 'react'
 import { AudioPlayer } from './AudioPlayer'
 
 /**
- * Top navigation with priority collapse (styles: "Top navigation" section of styles.css).
+ * Top navigation (styles: "Top navigation" section of styles.css).
  *
- * Every control has exactly one inline element and one menu item; CSS breakpoints decide which of the two is visible,
- * so no control is ever clipped or unreachable:
- *   > 1760px   everything inline
- *   ≤ 1760px   quick jumps (Earth / Milky Way / Solar System) move into "More"
- *   ≤ 1440px   tools (Data Intelligence / Help / Notes) move into "More"; audio shows its icon only
- *   ≤ 860px    primary actions (Find Home / Travel / Events / Academy) move into "More" (tablet & phone)
- * The "More" button itself only appears when at least one group is collapsed.
+ *   inline      Solar System · Explore · Missions · Discoveries      (collapse into "More" below 1000 px)
+ *   More        Relive a mission, Solar System tour, Travel Mode, Spacecraft archive, Replay the opening,
+ *               Help, Scientific notes                               (always in the menu)
+ *
+ * The search field sits beside the brand (App.tsx). Every control has one inline element and/or one menu item;
+ * CSS breakpoints decide which is visible, so nothing is ever clipped or unreachable.
  */
 export interface TopNavActions {
+  goSolarSystem(): void
+  openExplore(): void
+  openMissions(): void
+  openDiscoveries(): void
+  openRelive(): void
   startTour(): void
   enterTravel(): void
-  openEvents(): void
-  startAcademy(): void
-  goEarth(): void
-  goMilkyWay(): void
-  goSolarSystem(): void
-  toggleData(): void
+  openArchive(): void
+  replayOpening(): void
   openHelp(): void
   openAbout(): void
-  openArchive(): void
-  dataOpen: boolean
 }
 
-type Item = { key: string; label: string; icon: string; title: string; run: () => void; className?: string; pressed?: boolean }
+type Item = { key: string; label: string; icon: string; title: string; run: () => void; className?: string; testid?: string }
 
 export function TopNav(a: TopNavActions) {
   const [open, setOpen] = useState(false)
@@ -36,21 +34,21 @@ export function TopNav(a: TopNavActions) {
   const menuRef = useRef<HTMLDivElement>(null)
 
   const primary: Item[] = [
-    { key: 'find', icon: '✦', label: 'Find Home', title: 'Guided journey from ~1 billion light-years to Earth', run: a.startTour, className: 'find' },
-    { key: 'travel', icon: '🚀', label: 'Travel Mode', title: 'Pilot a spacecraft through the Solar System', run: a.enterTravel, className: 'travel-btn' },
-    { key: 'events', icon: '🌌', label: 'Cosmic Events', title: 'Simulations of supernovae, pulsars, black holes and nebulae', run: a.openEvents, className: 'events-btn' },
-    { key: 'academy', icon: '🎓', label: 'Academy', title: 'Cosmic Academy: interactive training missions', run: a.startAcademy, className: 'academy-btn' },
+    { key: 'solar', icon: '☀', label: 'Solar System', title: 'Fly to the Solar System overview', run: a.goSolarSystem, testid: 'nav-solar' },
+    { key: 'explore', icon: '◉', label: 'Explore', title: 'Land at a Moon or Mars site (Missions › Explore)', run: a.openExplore, className: 'mc-nav-btn', testid: 'nav-explore' },
+    { key: 'missions', icon: '✪', label: 'Missions', title: 'Historical missions: relive, catalogue and sources (G)', run: a.openMissions, testid: 'nav-missions' },
+    { key: 'discoveries', icon: '🛰', label: 'Discoveries', title: 'The historical hardware and instruments you have found', run: a.openDiscoveries, testid: 'nav-discoveries' },
   ]
-  const jumps: Item[] = [
-    { key: 'earth', icon: '◉', label: 'Earth', title: 'Fly to Earth', run: a.goEarth },
-    { key: 'mw', icon: '◎', label: 'Milky Way', title: 'Fly to the Milky Way Galaxy', run: a.goMilkyWay },
-    { key: 'solar', icon: '☀', label: 'Solar System', title: 'Fly to the Solar System', run: a.goSolarSystem },
+  const experiences: Item[] = [
+    { key: 'relive', icon: '▶', label: 'Relive a mission', title: 'Apollo 11 and Opportunity, from launch to their documented conclusions', run: a.openRelive, testid: 'nav-relive' },
+    { key: 'tour', icon: '✦', label: 'Solar System tour', title: 'A guided flight from the Sun to Neptune', run: a.startTour, testid: 'nav-tour' },
+    { key: 'travel', icon: '🚀', label: 'Travel Mode', title: 'Pilot a spacecraft through the Solar System', run: a.enterTravel, testid: 'nav-travel' },
+    { key: 'archive', icon: '🛰', label: 'Spacecraft archive', title: 'Official NASA 3D models, validated against sourced dimensions', run: a.openArchive, testid: 'nav-archive' },
+    { key: 'opening', icon: '◎', label: 'Replay the opening', title: 'From the Milky Way into the Solar System', run: a.replayOpening, testid: 'nav-replay-opening' },
   ]
-  const tools: Item[] = [
-    { key: 'data', icon: '⌬', label: 'Data Intelligence', title: 'Ingest and map unfamiliar astronomy datasets', run: a.toggleData, pressed: a.dataOpen },
-    { key: 'help', icon: '?', label: 'Help', title: 'Keyboard & navigation controls', run: a.openHelp },
-    { key: 'notes', icon: 'ⓘ', label: 'Notes', title: 'Scientific notes & data integrity', run: a.openAbout },
-    { key: 'archive', icon: '🛰', label: 'Spacecraft', title: 'Spacecraft archive: official NASA 3D models, validated against sourced dimensions', run: a.openArchive },
+  const help: Item[] = [
+    { key: 'help', icon: '?', label: 'Help & controls', title: 'Keyboard and navigation controls', run: a.openHelp },
+    { key: 'notes', icon: 'ⓘ', label: 'Scientific notes', title: 'Data sources, accuracy and credits', run: a.openAbout },
   ]
 
   // close on outside click / Escape; focus the first item on open and return focus to the button on close
@@ -65,7 +63,7 @@ export function TopNav(a: TopNavActions) {
         setOpen(false)
         btnRef.current?.focus()
       } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        const items = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('button:not([hidden])') ?? []).filter((b) => b.offsetParent !== null)
+        const items = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('button') ?? []).filter((b) => b.offsetParent !== null)
         if (!items.length) return
         e.preventDefault()
         const i = items.indexOf(document.activeElement as HTMLButtonElement)
@@ -90,20 +88,8 @@ export function TopNav(a: TopNavActions) {
     it.run()
   }
 
-  const inline = (it: Item, ghost: boolean) => (
-    <button
-      key={it.key}
-      className={'btn ' + (ghost ? 'ghost ' : '') + (it.className ?? '') + (it.pressed ? ' on' : '')}
-      onClick={it.run}
-      title={it.title}
-      aria-pressed={it.pressed === undefined ? undefined : it.pressed}
-    >
-      <span aria-hidden>{it.icon}</span>
-      <span className="nav-label">{it.label}</span>
-    </button>
-  )
   const menuItem = (it: Item) => (
-    <button key={it.key} role="menuitem" className={'nav-menu-item' + (it.pressed ? ' on' : '')} onClick={() => run(it)} title={it.title}>
+    <button key={it.key} role="menuitem" className="nav-menu-item" onClick={() => run(it)} title={it.title} data-testid={it.testid ? `${it.testid}-menu` : undefined}>
       <span aria-hidden className="nav-menu-ic">{it.icon}</span>
       {it.label}
     </button>
@@ -111,12 +97,15 @@ export function TopNav(a: TopNavActions) {
 
   return (
     <nav className="topnav" aria-label="Main navigation">
-      <div className="nav-group nav-primary">{primary.map((it) => inline(it, false))}</div>
+      <div className="nav-group nav-primary">
+        {primary.map((it) => (
+          <button key={it.key} className={'btn ghost ' + (it.className ?? '')} onClick={it.run} title={it.title} data-testid={it.testid}>
+            <span aria-hidden>{it.icon}</span>
+            <span className="nav-label">{it.label}</span>
+          </button>
+        ))}
+      </div>
       <AudioPlayer />
-      <span className="divider nav-jumps" />
-      <div className="nav-group nav-jumps">{jumps.map((it) => inline(it, true))}</div>
-      <span className="divider nav-tools" />
-      <div className="nav-group nav-tools">{tools.map((it) => inline(it, true))}</div>
 
       <div className="nav-more" ref={wrapRef}>
         <button
@@ -126,24 +115,25 @@ export function TopNav(a: TopNavActions) {
           aria-expanded={open}
           aria-controls="nav-more-menu"
           onClick={() => setOpen((o) => !o)}
-          title="More navigation"
+          title="More"
+          data-testid="nav-more"
         >
           <span aria-hidden>☰</span>
           <span className="nav-label">More</span>
         </button>
         {open && (
-          <div id="nav-more-menu" className="nav-menu glass" role="menu" aria-label="More navigation" ref={menuRef}>
-            <div className="nav-menu-sec menu-primary" role="group" aria-label="Explore">
-              <div className="nav-menu-h">Explore</div>
+          <div id="nav-more-menu" className="nav-menu glass" role="menu" aria-label="More" ref={menuRef}>
+            <div className="nav-menu-sec menu-primary" role="group" aria-label="Navigate">
+              <div className="nav-menu-h">Navigate</div>
               {primary.map(menuItem)}
             </div>
-            <div className="nav-menu-sec menu-jumps" role="group" aria-label="Fly to">
-              <div className="nav-menu-h">Fly to</div>
-              {jumps.map(menuItem)}
+            <div className="nav-menu-sec menu-always" role="group" aria-label="Experiences">
+              <div className="nav-menu-h">Experiences</div>
+              {experiences.map(menuItem)}
             </div>
-            <div className="nav-menu-sec menu-tools" role="group" aria-label="Tools">
-              <div className="nav-menu-h">Tools</div>
-              {tools.map(menuItem)}
+            <div className="nav-menu-sec menu-always" role="group" aria-label="Help">
+              <div className="nav-menu-h">Help</div>
+              {help.map(menuItem)}
             </div>
           </div>
         )}

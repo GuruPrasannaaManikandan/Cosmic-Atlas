@@ -1,0 +1,27 @@
+{
+ "production-after-mobile": {
+  "label": "production-after-mobile",
+  "base": "https://abandoned-but-not-forgotten.onrender.com",
+  "rafBaselineFps": 57.5,
+  "cold": {
+   "homeReadyMs": 1842,
+   "homeBytesMB": 2.1,
+   "solarFps": 60.0,
+   "marsReadyMs": 17083,
+   "marsFps": 60.0,
+   "unityFrameP50ms": 17,
+   "totalTransferMB": 64.0,
+   "jsHeapMB": 81
+  },
+  "warm": {
+   "homeReadyMs": 1077,
+   "homeBytesMB": 0.0,
+   "solarFps": 60.0,
+   "marsReadyMs": 4102,
+   "marsFps": 60.0,
+   "unityFrameP50ms": 17,
+   "totalTransferMB": 13.7,
+   "jsHeapMB": 83
+  }
+ }
+}

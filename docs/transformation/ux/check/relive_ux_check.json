@@ -1,0 +1,82 @@
+[
+ [
+  "story card shown and never over the vehicle centre (12 events)",
+  true,
+  "[]"
+ ],
+ [
+  "toolbar + timeline use under 18% of the height",
+  true,
+  "49 + 82 px"
+ ],
+ [
+  "default card has no internal record vocabulary",
+  true,
+  "\ud83d\udd2c\nMars once had water!\n\u00d7\n\nOpportunity finds salts, minerals and rock shapes at E"
+ ],
+ [
+  "no empty telemetry box when nothing was published",
+  true,
+  ""
+ ],
+ [
+  "historical values shown when published (parachute)",
+  true,
+  ""
+ ],
+ [
+  "\"How do we know?\" holds the full record and sources",
+  true,
+  ""
+ ],
+ [
+  "explanations can be hidden and shown",
+  true,
+  ""
+ ],
+ [
+  "cinematic mode hides the chrome and keeps playing",
+  true,
+  "{\"chrome\": \"hidden\", \"top\": \"0\", \"status\": \"playing\"}"
+ ],
+ [
+  "moving the pointer reveals the controls in cinematic mode",
+  true,
+  ""
+ ],
+ [
+  "Esc leaves cinematic mode (not the replay)",
+  true,
+  ""
+ ],
+ [
+  "the ending says what happened and what was left behind",
+  true,
+  ""
+ ],
+ [
+  "Apollo 11 cards use plain language (splashdown)",
+  true,
+  "\ud83c\udf0a\nSplashdown!\n\u00d7\n\nColumbia lands in the Pacific Ocean, near the ship US"
+ ],
+ [
+  "tablet: no horizontal overflow, chrome under 22%, card on screen",
+  true,
+  "chrome 0.11"
+ ],
+ [
+  "phone: no horizontal overflow, chrome under 22%, card on screen",
+  true,
+  "chrome 0.15"
+ ],
+ [
+  "Moon: inspecting the laser reflector opens with a plain explanation",
+  true,
+  "A panel of special glass cubes. Scientists on Earth bounce laser light off it to measure t"
+ ],
+ [
+  "no console errors",
+  true,
+  "[]"
+ ]
+]

@@ -9,10 +9,13 @@
  * window.__marsInput every frame through MarsBridge.jslib; the manager's mode rules decide what reaches it (WASD only in
  * VEHICLE_EXPLORATION, arrows in every gameplay mode, nothing while a dialog is open).
  *
- * Unity → React: window.__marsEvent(kind, data) for 'ready', 'pose' (10 Hz), 'mode', 'discovered', 'arrived', 'restored'.
+ * Unity → React: window.__marsEvent(kind, data) for 'ready', 'pose' (10 Hz), 'mode', 'discovered', 'arrived', 'restored',
+ * 'departing' and 'departed' (E4: "Return to orbit").
  * React → Unity: send(method, arg) = SendMessage('MarsPrototype', method, arg).
  */
 import { input } from '../input/appInput'
+import { virtualInput } from '../input/virtualInput'
+import { marsHooks } from '../surface/surfaceState'
 
 export interface MarsObjectReport {
   id: string
@@ -61,7 +64,7 @@ export interface MarsReady {
   heightCheck: { samples: number; maxAbsErrorM: number; pass: boolean } | null
 }
 export interface MarsPose {
-  mode: 'Flythrough' | 'Arrival' | 'Explore' | 'Inspect' | 'Replay' | 'Paused'
+  mode: 'Flythrough' | 'Arrival' | 'Explore' | 'Inspect' | 'Replay' | 'Paused' | 'Departure'
   x: number
   z: number
   y: number
@@ -82,6 +85,13 @@ export interface MarsPose {
   arrivalT: number
   /** E3 arrival: 'descent' | 'touchdown' | 'door' | 'deploy' ('' once exploring) */
   arrivalPhase?: string
+  /** E4 departure: 'return' | 'board' | 'door' | 'liftoff' ('' otherwise); the return drive may play as a time-lapse */
+  departPhase?: string
+  departDone?: boolean
+  timeLapse?: number
+  routeM?: number
+  /** the carrier's height above its landing spot (m) */
+  carrierAlt?: number
   sol: number
   replaySol: number
   utc: string
@@ -100,6 +110,8 @@ export interface MarsPose {
 interface UnityInstance {
   SendMessage(obj: string, method: string, value?: string | number): void
   Quit(): Promise<void>
+  /** the Emscripten module (its main loop can be paused) */
+  Module?: { pauseMainLoop?: () => void; resumeMainLoop?: () => void }
 }
 type Listener = (kind: string, data: any) => void // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -122,7 +134,7 @@ const listeners = new Set<Listener>()
 const pointer = { dx: 0, dy: 0, zoom: 0 }
 /** identity of the player build being served (vite plugin: /unity/<name>/build-info.json) */
 export interface MarsBuildInfo { id: string; built: string; source: string; files: { name: string; bytes: number; modified: string }[] }
-export const marsLast: { ready: MarsReady | null; pose: MarsPose | null; loadMs: number | null; build: MarsBuildInfo | null } = { ready: null, pose: null, loadMs: null, build: null }
+export const marsLast: { ready: MarsReady | null; pose: MarsPose | null; loadMs: number | null; build: MarsBuildInfo | null; surroundings?: unknown; weather?: unknown } = { ready: null, pose: null, loadMs: null, build: null }
 
 export function onMars(fn: Listener): () => void {
   listeners.add(fn)
@@ -161,12 +173,16 @@ export function startMars(canvas: HTMLCanvasElement, build: string, onProgress: 
   window.__marsEvent = (kind, data) => {
     if (kind === 'ready') marsLast.ready = data as MarsReady
     if (kind === 'pose') marsLast.pose = data as MarsPose
+    if (kind === 'surroundings') marsLast.surroundings = data // Victoria: the CTX rings around the HiRISE tile
+    if (kind === 'weather') marsLast.weather = data // the dust storm as applied in the scene (particles, optical depth, fog)
     listeners.forEach((f) => f(kind, data))
   }
   window.__marsInput = () => {
     const m = input.move()
     const l = input.look()
-    const out = [m.x, m.y, l.x, l.y, input.isHeld('sprint') ? 1 : 0, pointer.dx, pointer.dy, pointer.zoom]
+    // keyboard + the on-screen joystick on touch devices (x: turn, y: forward / back)
+    const mx = Math.max(-1, Math.min(1, m.x + virtualInput.right)), my = Math.max(-1, Math.min(1, m.y + virtualInput.forward))
+    const out = [mx, my, l.x, l.y, input.isHeld('sprint') || virtualInput.run ? 1 : 0, pointer.dx, pointer.dy, pointer.zoom]
     pointer.dx = pointer.dy = pointer.zoom = 0
     return out
   }
@@ -193,6 +209,12 @@ export function startMars(canvas: HTMLCanvasElement, build: string, onProgress: 
         frameworkUrl: base + PRODUCT + '.framework.js' + v,
         codeUrl: base + PRODUCT + '.wasm' + v,
         streamingAssetsUrl: 'StreamingAssets',
+        // the player files are versioned by build id (?v=<id>): keep them in Unity's IndexedDB cache and never refetch.
+        // Unity's default revalidates the .data and never stores the .wasm / framework ("no-store"), so every visit
+        // downloaded ~55 MB again; a new build has new URLs, so a stale player can never be served.
+        // ONLY the versioned player files: the same function is asked about every request the player makes (site data
+        // under /mars-sites/, textures), which must stay uncached so a redeploy is seen at once.
+        cacheControl: (url: string) => (/\/unity\/[^?]+\?v=/.test(url) ? 'immutable' : 'no-store'),
         companyName: 'Cosmic Atlas',
         productName: 'Mars',
         productVersion: '3',
@@ -220,8 +242,22 @@ export function send(method: string, arg: string | number = '') {
 
 export const marsRunning = () => !!instance
 
+let suspended = false
+/**
+ * A historical replay started from Mars: the player stays loaded with its exact state (rover, camera, discoveries) but
+ * its main loop is paused, so it does no CPU or GPU work while the replay renders (one live renderer at a time).
+ */
+export function setMarsSuspended(on: boolean) {
+  const M = instance?.Module
+  if (!M?.pauseMainLoop || !M.resumeMainLoop || on === suspended) return
+  suspended = on
+  try { if (on) M.pauseMainLoop(); else M.resumeMainLoop() } catch (e) { console.warn('[Mars] main loop', on ? 'pause' : 'resume', 'failed', e) }
+}
+export const marsSuspended = () => suspended
+
 /** destroy the player (frees its WebGL context; the WASM heap is released when the page drops its last reference) */
 export async function stopMars() {
+  if (suspended) setMarsSuspended(false) // a paused main loop would never run the quit
   const i = instance
   const s = starting
   instance = null
@@ -229,6 +265,7 @@ export async function stopMars() {
   window.__marsInput = undefined
   window.__marsEvent = undefined
   marsLast.ready = marsLast.pose = null
+  marsLast.surroundings = undefined
   let target = i
   if (!target && s) {
     // still loading: wait for the instance the loader is about to hand back, then quit that one
@@ -247,4 +284,20 @@ export async function stopMars() {
   }
 }
 
-if (typeof window !== 'undefined') window.__marsBridge = { send, last: marsLast, running: marsRunning }
+/**
+ * E4 "Return to orbit": THEIA drives back to the carrier, boards, the door closes and the carrier lifts off in the player;
+ * onDone runs on its 'departed' report. false when there is no player or no carrier (the caller flies at once).
+ */
+export function departCarrier(onDone: () => void): boolean {
+  if (!instance || !marsLast.ready?.carrier) return false
+  const off = onMars((kind) => {
+    if (kind === 'departed') { off(); onDone() }
+  })
+  send('Depart', '{}')
+  return true
+}
+marsHooks.depart = departCarrier
+marsHooks.pose = () => marsLast.pose
+marsHooks.build = () => marsLast.build?.id ?? null
+
+if (typeof window !== 'undefined') window.__marsBridge = { send, last: marsLast, running: marsRunning, suspended: marsSuspended }

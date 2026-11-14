@@ -5,10 +5,11 @@ For each site (opened from the Mars landing-site catalogue, then switched to the
   S1  the catalogue card is marked Available and opens the site
   S2  the Unity player reports ready for THIS site (site mode), terrain + horizon + hardware built; height check passes
   S3  the expected hardware is present (ids from site.json), with the model the site file names
-  S4  input mode matches the mission: VEHICLE_EXPLORATION (rover missions) / PLANETARY_EXPLORATION (stationary landers)
+  S4  input mode VEHICLE_EXPLORATION: THEIA explores every site (E3)
   S5  W moves the explorer; the arrow keys turn only the camera (position unchanged)
   S6  the minimap is shown by default and the coordinates read out
-  S7  next to the hardware the inspect prompt appears; E opens the record; Unity enters Inspect; a component highlights
+  S7  next to the hardware the compact contextual card appears (Explore / E); E opens the inspect card; Unity enters
+      Inspect; a component chip highlights its part (05-MARS: the full record opens only on demand)
       (where the model has one); Esc returns to exploration
   S8  the site map opens and closes
   S9  frame time (Unity's own, Balanced) and load time recorded
@@ -83,11 +84,14 @@ async def site_run(page, base, out: Path, sid: str, logs: list):
     got = {o['id']: o for o in ready['objects']}
     check(f'{sid} S3 hardware present: {want}', all(w in got and got[w].get('parts', 0) > 0 for w in want), {w: (got.get(w) or {}).get('parts') for w in want})
     r['hardware'] = [{k: o.get(k) for k in ('id', 'model', 'parts', 'components', 'note', 'x', 'z', 'y')} for o in ready['objects']]
+    # E3: entering from the catalogue lands the THEIA carrier first; skip it here (e3_verify covers the landing)
+    await wait_for(page, f"{POSE} && ({POSE}.mode === 'Arrival' || {POSE}.mode === 'Explore')", 30)
+    await page.evaluate("() => window.__marsBridge.send('SkipArrival')")
     await wait_for(page, f"{POSE} && {POSE}.mode === 'Explore'", 30)
     await asyncio.sleep(2.5)
     await page.mouse.click(683, 420)
     mode = await page.evaluate('() => window.__input.mode()')
-    want_mode = 'VEHICLE_EXPLORATION' if site_def['mode'] == 'rover' else 'PLANETARY_EXPLORATION'
+    want_mode = 'VEHICLE_EXPLORATION'  # E3: THEIA (conceptual rover) explores every site
     check(f'{sid} S4 input mode {want_mode}', mode == want_mode, mode)
     await page.screenshot(path=str(out / f'{sid}_01_explore.png'))
 
@@ -130,10 +134,10 @@ async def site_run(page, base, out: Path, sid: str, logs: list):
     ok = await wait_for(page, f"{POSE} && {POSE}.near === '{main['id']}'", 15)
     await asyncio.sleep(1.2)
     await page.screenshot(path=str(out / f'{sid}_02_near.png'))
-    prompt = await page.evaluate("() => { const p = document.querySelector('.surf-prompt'); return p ? p.innerText : null }")
-    check(f'{sid} S7 next to {main["id"]}: inspect prompt', ok and prompt and 'Inspect' in prompt, prompt)
+    prompt = await page.evaluate("() => { const p = document.querySelector('[data-testid=mars-context-card][data-mode=nearby]'); return p ? p.innerText : null }")
+    check(f'{sid} S7 next to {main["id"]}: contextual card with Explore', ok and prompt and 'Explore' in prompt, prompt)
     await page.keyboard.press('KeyE')
-    ok = await wait_for(page, f"document.querySelector('[data-testid=site-inspector]') && {POSE}.mode === 'Inspect'", 10)
+    ok = await wait_for(page, f"document.querySelector('[data-testid=mars-context-card][data-mode=inspect]') && {POSE}.mode === 'Inspect'", 10)
     await asyncio.sleep(1.8)
     await page.screenshot(path=str(out / f'{sid}_03_inspect.png'))
     check(f'{sid} S7 E opens the record and Unity frames the hardware', ok, await page.evaluate(f'() => {POSE}.inspect'))
@@ -142,11 +146,9 @@ async def site_run(page, base, out: Path, sid: str, logs: list):
     # a component (first one the model really has)
     comps = [c for c in main['components'] if any(x['id'] == c['id'] and x['renderers'] > 0 for x in got[main['id']].get('components') or [])]
     if comps:
-        await page.click("[data-testid=site-inspector] [role=tab]:nth-child(2)")
-        await asyncio.sleep(0.3)
-        # the list follows the discovery catalogue; pick its first part that is a separate 3-D piece (data-part)
-        part = await page.get_attribute("[data-testid=site-inspector] .site-parts button[data-part]", 'data-part')
-        await page.click("[data-testid=site-inspector] .site-parts button[data-part]")
+        # the chips follow the discovery catalogue; pick the first part that is a separate 3-D piece (data-part)
+        part = await page.get_attribute("[data-testid=mars-context-card] .mctx-parts button[data-part]", 'data-part')
+        await page.click("[data-testid=mars-context-card] .mctx-parts button[data-part]")
         ok = await wait_for(page, f"{POSE}.inspect && {POSE}.inspect.component === '{part}'", 8)
         await asyncio.sleep(1.8)
         await page.screenshot(path=str(out / f'{sid}_04_component_{part}.png'))
@@ -155,7 +157,7 @@ async def site_run(page, base, out: Path, sid: str, logs: list):
         rep['checks'].append({'check': f'{sid} S7 component highlight', 'pass': None, 'detail': 'SKIP: this model has no separately named parts (whole-vehicle inspection only)'})
         print(f'[SKIP] {sid} S7 component highlight - model has no separate parts', flush=True)
     await page.keyboard.press('Escape')
-    ok = await wait_for(page, f"!document.querySelector('[data-testid=site-inspector]') && {POSE}.mode === 'Explore'", 8)
+    ok = await wait_for(page, f"!document.querySelector('[data-testid=mars-context-card][data-mode=inspect]') && {POSE}.mode === 'Explore'", 8)
     check(f'{sid} S7 Esc closes the record, back to exploration', ok)
 
     # S8 map
@@ -190,8 +192,9 @@ async def site_run(page, base, out: Path, sid: str, logs: list):
 
     # S10 leave
     await page.locator('[data-testid=return-to-orbit]').first.click()
+    await asyncio.sleep(1.5); await page.keyboard.press('Escape')  # skip the E4 departure (checked in full by e4_verify)
     ok = await wait_for(page, "!window.__store.getState().surfaceSiteId && !window.__marsBridge.running()", 30)
-    check(f'{sid} S10 Return to orbit quits the player', ok)
+    check(f'{sid} S10 Return to orbit (departure skipped) quits the player', ok)
     await asyncio.sleep(2)
 
 
@@ -200,7 +203,7 @@ async def main(base, out: Path, only):
     async with async_playwright() as p:
         b = await p.chromium.launch(channel='chrome', headless=True, args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'])
         ctx = await b.new_context(viewport={'width': 1366, 'height': 768})
-        await ctx.add_init_script("try{localStorage.setItem('cosmic_academy_dismissed','1')}catch(e){}")
+        await ctx.add_init_script("try{localStorage.setItem('cosmic_academy_dismissed','1');localStorage.setItem('abnf.opening.seen','1')}catch(e){}")
         page = await ctx.new_page()
         logs: list = []
         page.on('console', lambda m: logs.append(f'{m.type}: {m.text[:400]}'))

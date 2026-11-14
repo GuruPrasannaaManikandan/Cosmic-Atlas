@@ -26,7 +26,7 @@
    }
   },
   {
-   "check": "[1920x1080] inspecting: all 5 tabs fully visible, no visible tab scrollbar",
+   "check": "[1920x1080] inspecting: all 6 tabs fully visible, no visible tab scrollbar",
    "pass": true,
    "detail": {
     "clipped": [],
@@ -66,6 +66,7 @@
    "check": "[1920x1080] inspecting: every tab can be selected",
    "pass": true,
    "detail": [
+    "Record",
     "Inspect",
     "Story",
     "Specifications",
@@ -116,7 +117,7 @@
    }
   },
   {
-   "check": "[1600x900] inspecting: all 5 tabs fully visible, no visible tab scrollbar",
+   "check": "[1600x900] inspecting: all 6 tabs fully visible, no visible tab scrollbar",
    "pass": true,
    "detail": {
     "clipped": [],
@@ -156,6 +157,7 @@
    "check": "[1600x900] inspecting: every tab can be selected",
    "pass": true,
    "detail": [
+    "Record",
     "Inspect",
     "Story",
     "Specifications",
@@ -206,7 +208,7 @@
    }
   },
   {
-   "check": "[1366x768] inspecting: all 5 tabs fully visible, no visible tab scrollbar",
+   "check": "[1366x768] inspecting: all 6 tabs fully visible, no visible tab scrollbar",
    "pass": true,
    "detail": {
     "clipped": [],
@@ -246,6 +248,7 @@
    "check": "[1366x768] inspecting: every tab can be selected",
    "pass": true,
    "detail": [
+    "Record",
     "Inspect",
     "Story",
     "Specifications",
@@ -296,7 +299,7 @@
    }
   },
   {
-   "check": "[1280x720] inspecting: all 5 tabs fully visible, no visible tab scrollbar",
+   "check": "[1280x720] inspecting: all 6 tabs fully visible, no visible tab scrollbar",
    "pass": true,
    "detail": {
     "clipped": [],
@@ -336,6 +339,7 @@
    "check": "[1280x720] inspecting: every tab can be selected",
    "pass": true,
    "detail": [
+    "Record",
     "Inspect",
     "Story",
     "Specifications",
@@ -386,7 +390,7 @@
    }
   },
   {
-   "check": "[1024x768] inspecting: all 5 tabs fully visible, no visible tab scrollbar",
+   "check": "[1024x768] inspecting: all 6 tabs fully visible, no visible tab scrollbar",
    "pass": true,
    "detail": {
     "clipped": [],
@@ -426,6 +430,7 @@
    "check": "[1024x768] inspecting: every tab can be selected",
    "pass": true,
    "detail": [
+    "Record",
     "Inspect",
     "Story",
     "Specifications",
@@ -476,7 +481,7 @@
    }
   },
   {
-   "check": "[768x1024] inspecting: all 5 tabs fully visible, no visible tab scrollbar",
+   "check": "[768x1024] inspecting: all 6 tabs fully visible, no visible tab scrollbar",
    "pass": true,
    "detail": {
     "clipped": [],
@@ -487,8 +492,8 @@
    "check": "[768x1024] inspecting (bottom sheet): the 3-D viewport keeps the top of the screen",
    "pass": true,
    "detail": {
-    "canvasBottom": 613,
-    "sheetTop": 613
+    "canvasBottom": 555,
+    "sheetTop": 555
    }
   },
   {
@@ -502,12 +507,12 @@
    "detail": {
     "inside": true,
     "ndc": [
-     -0.61,
+     -0.56,
      -0.75,
-     0.65,
+     0.59,
      0.33
     ],
-    "widthFraction": 0.63,
+    "widthFraction": 0.57,
     "heightFraction": 0.54
    }
   },
@@ -515,6 +520,7 @@
    "check": "[768x1024] inspecting: every tab can be selected",
    "pass": true,
    "detail": [
+    "Record",
     "Inspect",
     "Story",
     "Specifications",
@@ -565,7 +571,7 @@
    }
   },
   {
-   "check": "[390x844] inspecting: all 5 tabs fully visible, no visible tab scrollbar",
+   "check": "[390x844] inspecting: all 6 tabs fully visible, no visible tab scrollbar",
    "pass": true,
    "detail": {
     "clipped": [],
@@ -604,6 +610,7 @@
    "check": "[390x844] inspecting: every tab can be selected",
    "pass": true,
    "detail": [
+    "Record",
     "Inspect",
     "Story",
     "Specifications",
@@ -653,17 +660,12 @@
      "waypoint": null,
      "night": null,
      "banner": {
-      "x": 678.28125,
-      "y": 132,
-      "w": 563.4375,
-      "h": 49
+      "x": 740,
+      "y": 682.421875,
+      "w": 440,
+      "h": 201.578125
      },
-     "prompt": {
-      "x": 727.921875,
-      "y": 844,
-      "w": 464.140625,
-      "h": 40
-     },
+     "prompt": null,
      "minimap": {
       "x": 12,
       "y": 892,
@@ -732,6 +734,10 @@
      "scrollbar": false,
      "tabs": [
       {
+       "label": "Record",
+       "clipped": false
+      },
+      {
        "label": "Inspect",
        "clipped": false
       },
@@ -786,17 +792,12 @@
      "waypoint": null,
      "night": null,
      "banner": {
-      "x": 518.28125,
-      "y": 132,
-      "w": 563.4375,
-      "h": 49
+      "x": 580,
+      "y": 502.421875,
+      "w": 440,
+      "h": 201.578125
      },
-     "prompt": {
-      "x": 567.921875,
-      "y": 664,
-      "w": 464.140625,
-      "h": 40
-     },
+     "prompt": null,
      "minimap": {
       "x": 12,
       "y": 712,
@@ -837,7 +838,7 @@
       "x": 12,
       "y": 12,
       "w": 1160,
-      "h": 74
+      "h": 88
      },
      "compass": null,
      "waypoint": null,
@@ -864,6 +865,10 @@
     "tabInfo": {
      "scrollbar": false,
      "tabs": [
+      {
+       "label": "Record",
+       "clipped": false
+      },
       {
        "label": "Inspect",
        "clipped": false
@@ -919,17 +924,12 @@
      "waypoint": null,
      "night": null,
      "banner": {
-      "x": 401.28125,
-      "y": 132,
-      "w": 563.4375,
-      "h": 49
+      "x": 463,
+      "y": 382.515625,
+      "w": 440,
+      "h": 201.578125
      },
-     "prompt": {
-      "x": 450.921875,
-      "y": 544.09375,
-      "w": 464.140625,
-      "h": 40
-     },
+     "prompt": null,
      "minimap": {
       "x": 12,
       "y": 592.09375,
@@ -944,9 +944,9 @@
      },
      "bubble": {
       "x": 493,
-      "y": 435,
-      "w": 472.609375,
-      "h": 80.296875
+      "y": 183,
+      "w": 380,
+      "h": 100.59375
      },
      "touch": null,
      "touchBtns": null
@@ -970,7 +970,7 @@
       "x": 12,
       "y": 12,
       "w": 986.84375,
-      "h": 74
+      "h": 116
      },
      "compass": null,
      "waypoint": null,
@@ -997,6 +997,10 @@
     "tabInfo": {
      "scrollbar": false,
      "tabs": [
+      {
+       "label": "Record",
+       "clipped": false
+      },
       {
        "label": "Inspect",
        "clipped": false
@@ -1052,17 +1056,12 @@
      "waypoint": null,
      "night": null,
      "banner": {
-      "x": 358.28125,
-      "y": 132,
-      "w": 563.4375,
-      "h": 49
+      "x": 420,
+      "y": 344.828125,
+      "w": 440,
+      "h": 201.578125
      },
-     "prompt": {
-      "x": 407.921875,
-      "y": 506.40625,
-      "w": 464.140625,
-      "h": 40
-     },
+     "prompt": null,
      "minimap": {
       "x": 12,
       "y": 554.40625,
@@ -1076,10 +1075,10 @@
       "h": 45.59375
      },
      "bubble": {
-      "x": 404,
-      "y": 418,
-      "w": 472.609375,
-      "h": 80.296875
+      "x": 450,
+      "y": 165,
+      "w": 380,
+      "h": 100.59375
      },
      "touch": null,
      "touchBtns": null
@@ -1103,7 +1102,7 @@
       "x": 12,
       "y": 12,
       "w": 916,
-      "h": 74
+      "h": 116
      },
      "compass": null,
      "waypoint": null,
@@ -1130,6 +1129,10 @@
     "tabInfo": {
      "scrollbar": false,
      "tabs": [
+      {
+       "label": "Record",
+       "clipped": false
+      },
       {
        "label": "Inspect",
        "clipped": false
@@ -1174,28 +1177,23 @@
       "x": 12,
       "y": 12,
       "w": 1000,
-      "h": 74
+      "h": 116
      },
      "compass": {
       "x": 252,
-      "y": 94,
+      "y": 136,
       "w": 520,
       "h": 30
      },
      "waypoint": null,
      "night": null,
      "banner": {
-      "x": 247.640625,
-      "y": 132,
-      "w": 528.71875,
-      "h": 47
+      "x": 292,
+      "y": 423.546875,
+      "w": 440,
+      "h": 201.578125
      },
-     "prompt": {
-      "x": 279.921875,
-      "y": 585.125,
-      "w": 464.140625,
-      "h": 40
-     },
+     "prompt": null,
      "minimap": {
       "x": 12,
       "y": 633.125,
@@ -1210,9 +1208,9 @@
      },
      "bubble": {
       "x": 322,
-      "y": 476,
-      "w": 472.609375,
-      "h": 80.296875
+      "y": 183,
+      "w": 380,
+      "h": 100.59375
      },
      "touch": null,
      "touchBtns": null
@@ -1236,7 +1234,7 @@
       "x": 12,
       "y": 12,
       "w": 660,
-      "h": 116
+      "h": 156
      },
      "compass": null,
      "waypoint": null,
@@ -1263,6 +1261,10 @@
     "tabInfo": {
      "scrollbar": false,
      "tabs": [
+      {
+       "label": "Record",
+       "clipped": false
+      },
       {
        "label": "Inspect",
        "clipped": false
@@ -1307,28 +1309,23 @@
       "x": 12,
       "y": 12,
       "w": 744,
-      "h": 116
+      "h": 156
      },
      "compass": {
       "x": 124,
-      "y": 136,
+      "y": 176,
       "w": 520,
       "h": 30
      },
      "waypoint": null,
      "night": null,
      "banner": {
-      "x": 185.734375,
-      "y": 174,
-      "w": 396.53125,
-      "h": 39
+      "x": 164,
+      "y": 682.421875,
+      "w": 440,
+      "h": 201.578125
      },
-     "prompt": {
-      "x": 151.921875,
-      "y": 844,
-      "w": 464.140625,
-      "h": 40
-     },
+     "prompt": null,
      "minimap": {
       "x": 12,
       "y": 892,
@@ -1369,7 +1366,7 @@
       "x": 12,
       "y": 12,
       "w": 744,
-      "h": 116
+      "h": 156
      },
      "compass": null,
      "waypoint": null,
@@ -1380,7 +1377,7 @@
      "keys": null,
      "bubble": {
       "x": 8,
-      "y": 317,
+      "y": 279,
       "w": 380,
       "h": 77.59375
      },
@@ -1389,13 +1386,17 @@
     },
     "panel": {
      "x": 0,
-     "y": 612.78125,
+     "y": 555.40625,
      "w": 768,
-     "h": 411.21875
+     "h": 468.59375
     },
     "tabInfo": {
      "scrollbar": false,
      "tabs": [
+      {
+       "label": "Record",
+       "clipped": false
+      },
       {
        "label": "Inspect",
        "clipped": false
@@ -1426,7 +1427,7 @@
      "x": 0,
      "y": 0,
      "w": 768,
-     "h": 612.78125
+     "h": 555.40625
     },
     "overflowX": false,
     "vw": 768,
@@ -1440,11 +1441,11 @@
       "x": 8,
       "y": 8,
       "w": 374,
-      "h": 111
+      "h": 96
      },
      "compass": {
       "x": 8,
-      "y": 127,
+      "y": 112,
       "w": 374,
       "h": 30
      },
@@ -1452,16 +1453,11 @@
      "night": null,
      "banner": {
       "x": 8,
-      "y": 165,
+      "y": 454.828125,
       "w": 374,
-      "h": 59
+      "h": 235.171875
      },
-     "prompt": {
-      "x": 8,
-      "y": 650,
-      "w": 374,
-      "h": 40
-     },
+     "prompt": null,
      "minimap": {
       "x": 175,
       "y": 744,
@@ -1471,7 +1467,7 @@
      "keys": null,
      "bubble": {
       "x": 8,
-      "y": 541,
+      "y": 213,
       "w": 374,
       "h": 100.59375
      },
@@ -1507,7 +1503,7 @@
       "x": 8,
       "y": 8,
       "w": 374,
-      "h": 111
+      "h": 96
      },
      "compass": null,
      "waypoint": null,
@@ -1518,7 +1514,7 @@
      "keys": null,
      "bubble": {
       "x": 8,
-      "y": 235,
+      "y": 123,
       "w": 374,
       "h": 77.59375
      },
@@ -1534,6 +1530,10 @@
     "tabInfo": {
      "scrollbar": false,
      "tabs": [
+      {
+       "label": "Record",
+       "clipped": false
+      },
       {
        "label": "Inspect",
        "clipped": false

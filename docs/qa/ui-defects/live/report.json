@@ -1,0 +1,308 @@
+{
+ "base": "https://abandoned-but-not-forgotten.onrender.com",
+ "views": {
+  "desktop": {
+   "horizontalOverflow": false,
+   "hero": {
+    "heading": "Abandoned but Not Forgotten",
+    "panelBg": "rgba(5, 9, 20, 0.9)",
+    "color": "rgb(255, 255, 255)"
+   },
+   "search_Mars": {
+    "rows": 10,
+    "rowsWithOverlap": 0,
+    "sample": [
+     {
+      "text": "\u25cf Mars Planet Planet Fly to",
+      "h": 48,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25c9 Curiosity \u2014 Gale crater (Bradbury Landing) Mars \u00b7 explore Mars Science Laboratory (Curio",
+      "h": 48,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25c9 InSight \u2014 Elysium Planitia Mars \u00b7 explore InSight Landing Site Land",
+      "h": 48,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25c9 Mars Pathfinder and Sojourner \u2014 Ares Vallis Mars \u00b7 explore Mars Pathfinder (with Sojourn",
+      "h": 48,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25c9 Phoenix \u2014 Vastitas Borealis Mars \u00b7 explore Phoenix Landing Site Land",
+      "h": 48,
+      "overlaps": [],
+      "clipped": false
+     }
+    ]
+   },
+   "search_Uranus": {
+    "rows": 7,
+    "rowsWithOverlap": 0,
+    "sample": [
+     {
+      "text": "\u25cf Uranus Planet Planet Fly to",
+      "h": 48,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25cb Titania Moon of Uranus Moon Fly to",
+      "h": 48,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25cb Oberon Moon of Uranus Moon Fly to",
+      "h": 48,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25cb Ariel Moon of Uranus Moon Fly to",
+      "h": 48,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25cb Miranda Moon of Uranus Moon Fly to",
+      "h": 48,
+      "overlaps": [],
+      "clipped": false
+     }
+    ]
+   },
+   "reliveLayout": {
+    "readout": null,
+    "card": [
+     10,
+     578.609375,
+     350,
+     796
+    ],
+    "overlap": null
+   },
+   "notification": {
+    "text": "BACK IN THE PRESENTthe explorerThe explorer is as you left it.",
+    "rect": [
+     1242.125,
+     76,
+     1424,
+     153
+    ],
+    "overlapsCards": 0,
+    "position": "fixed"
+   }
+  },
+  "tablet": {
+   "horizontalOverflow": false,
+   "hero": {
+    "heading": "Abandoned but Not Forgotten",
+    "panelBg": "rgba(5, 9, 20, 0.9)",
+    "color": "rgb(255, 255, 255)"
+   },
+   "search_Mars": {
+    "rows": 10,
+    "rowsWithOverlap": 0,
+    "sample": [
+     {
+      "text": "\u25cf Mars Planet Planet Fly to",
+      "h": 48,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25c9 Curiosity \u2014 Gale crater (Bradbury Landing) Mars \u00b7 explore Mars Science Laboratory (Curio",
+      "h": 48,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25c9 InSight \u2014 Elysium Planitia Mars \u00b7 explore InSight Landing Site Land",
+      "h": 48,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25c9 Mars Pathfinder and Sojourner \u2014 Ares Vallis Mars \u00b7 explore Mars Pathfinder (with Sojourn",
+      "h": 48,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25c9 Phoenix \u2014 Vastitas Borealis Mars \u00b7 explore Phoenix Landing Site Land",
+      "h": 48,
+      "overlaps": [],
+      "clipped": false
+     }
+    ]
+   },
+   "search_Uranus": {
+    "rows": 7,
+    "rowsWithOverlap": 0,
+    "sample": [
+     {
+      "text": "\u25cf Uranus Planet Planet Fly to",
+      "h": 48,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25cb Titania Moon of Uranus Moon Fly to",
+      "h": 48,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25cb Oberon Moon of Uranus Moon Fly to",
+      "h": 48,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25cb Ariel Moon of Uranus Moon Fly to",
+      "h": 48,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25cb Miranda Moon of Uranus Moon Fly to",
+      "h": 48,
+      "overlaps": [],
+      "clipped": false
+     }
+    ]
+   },
+   "reliveLayout": {
+    "readout": null,
+    "card": [
+     8,
+     710.609375,
+     348,
+     928
+    ],
+    "overlap": null
+   },
+   "notification": {
+    "text": "BACK IN THE PRESENTthe explorerThe explorer is as you left it.",
+    "rect": [
+     570.125,
+     76,
+     752,
+     153
+    ],
+    "overlapsCards": 0,
+    "position": "fixed"
+   }
+  },
+  "phone": {
+   "horizontalOverflow": false,
+   "hero": {
+    "heading": "Abandoned but Not Forgotten",
+    "panelBg": "rgba(5, 9, 20, 0.9)",
+    "color": "rgb(255, 255, 255)"
+   },
+   "search_Mars": {
+    "rows": 10,
+    "rowsWithOverlap": 0,
+    "sample": [
+     {
+      "text": "\u25cf Mars Planet Planet Fly to",
+      "h": 66,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25c9 Curiosity \u2014 Gale crater (Bradbury Landing) Mars \u00b7 explore Mars Science Laboratory (Curio",
+      "h": 66,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25c9 InSight \u2014 Elysium Planitia Mars \u00b7 explore InSight Landing Site Land",
+      "h": 66,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25c9 Mars Pathfinder and Sojourner \u2014 Ares Vallis Mars \u00b7 explore Mars Pathfinder (with Sojourn",
+      "h": 66,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25c9 Phoenix \u2014 Vastitas Borealis Mars \u00b7 explore Phoenix Landing Site Land",
+      "h": 66,
+      "overlaps": [],
+      "clipped": false
+     }
+    ]
+   },
+   "search_Uranus": {
+    "rows": 7,
+    "rowsWithOverlap": 0,
+    "sample": [
+     {
+      "text": "\u25cf Uranus Planet Planet Fly to",
+      "h": 66,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25cb Titania Moon of Uranus Moon Fly to",
+      "h": 66,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25cb Oberon Moon of Uranus Moon Fly to",
+      "h": 66,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25cb Ariel Moon of Uranus Moon Fly to",
+      "h": 66,
+      "overlaps": [],
+      "clipped": false
+     },
+     {
+      "text": "\u25cb Miranda Moon of Uranus Moon Fly to",
+      "h": 66,
+      "overlaps": [],
+      "clipped": false
+     }
+    ]
+   },
+   "reliveLayout": {
+    "readout": null,
+    "card": [
+     8,
+     539.359375,
+     382,
+     752
+    ],
+    "overlap": null
+   },
+   "notification": {
+    "text": "BACK IN THE PRESENTthe explorerThe explorer is as you left it.",
+    "rect": [
+     8,
+     76,
+     382,
+     153
+    ],
+    "overlapsCards": 0,
+    "position": "fixed"
+   }
+  }
+ }
+}

@@ -43,7 +43,7 @@ async def main(base: str, out: Path) -> int:
         b = await p.chromium.launch(channel="chrome", headless=True, args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"])
         rep["browser"] = f"chrome {b.version}"
         ctx = await b.new_context(viewport={"width": 1440, "height": 900})
-        await ctx.add_init_script("try{localStorage.setItem('cosmic_academy_dismissed','1')}catch(e){}")
+        await ctx.add_init_script("try{localStorage.setItem('cosmic_academy_dismissed','1');localStorage.setItem('abnf.opening.seen','1')}catch(e){}")
         page = await ctx.new_page()
         page.on("console", lambda m: rep["errors"].append(m.text[:200]) if m.type == "error" else None)
         page.on("pageerror", lambda e: rep["errors"].append("PAGEERROR " + str(e)[:200]))
@@ -52,7 +52,7 @@ async def main(base: str, out: Path) -> int:
 
         await page.goto(base, wait_until="networkidle")
         await page.wait_for_function("() => window.__store && window.__nav")
-        await page.get_by_role("button", name="EXPLORE FREELY").click()
+        await page.click("[data-testid=home-explore-solar]")  # the new homepage entry (was the EXPLORE FREELY button)
         await page.evaluate(f"() => {{ {ST}.setPlaying(false); {ST}.setSim({MOONWALK}) }}")
 
         # ---------------------------------------------------------------- E: approach the Moon -> EXPLORE MOON
@@ -170,9 +170,12 @@ async def main(base: str, out: Path) -> int:
         await page.evaluate(f"() => {DBG}.teleport(-2.1 - 2, 21.5 - 1)")
         await page.wait_for_timeout(900)
         st = await page.evaluate(f"() => ({{ banner: {SU}.banner, near: {SU}.nearbyId, disc: {SU}.discovered }})")
-        prompt = await page.locator(".surf-prompt").inner_text() if await page.locator(".surf-prompt").count() else ""
+        # a new find shows the discovery card in the prompt's place (same E / Inspect action); afterwards the prompt
+        # E acts on the NEAREST object: its prompt, or the discovery card when the card is about that object
+        pl = page.locator(".surf-prompt") if await page.locator(".surf-prompt").count() else page.locator("[data-testid=discovery-card]")
+        prompt = await pl.first.inner_text() if await pl.count() else ""
         await shot("s07_discovered_lrrr")
-        check("D2 next to the retroreflector: E-to-inspect prompt; newly found hardware gets a DISCOVERED banner", st["near"] == "a11-lrrr" and "Retroreflector" in prompt and st["banner"] in st["disc"], {**st, "prompt": prompt})
+        check("D2 next to the retroreflector: E-to-inspect action; newly found hardware gets a discovery card", st["near"] == "a11-lrrr" and "Retroreflector" in prompt and st["banner"] in st["disc"], {**st, "prompt": prompt})
         await page.keyboard.press("KeyE")
         await page.wait_for_timeout(1200)
         panel = page.locator(".discovery")
@@ -276,13 +279,19 @@ async def main(base: str, out: Path) -> int:
         # the night shortcut used the site's sourced daylight moment; go back to the descent time so absolute positions compare
         await page.evaluate(f"() => {ST}.setSim({MOONWALK})")
         await page.get_by_role("button", name="Return to orbit").last.click()
+        # since the M3 expeditions (committed), Return to orbit is a liftoff on the measured terrain followed by the
+        # conceptual return flight to Earth orbit (it no longer jumps back to the previous orbital view in 1.5 s)
+        await page.wait_for_function("() => window.__relive?.clock?.script?.kind === 'expedition'", timeout=40000)
+        await page.evaluate("() => window.__expedition.skip()")
+        await page.wait_for_function("() => !window.__store.getState().surfaceSiteId && !window.__relive?.clock?.script", timeout=40000)
         await page.wait_for_timeout(1500)
         after = await page.evaluate("() => ({ pos: [...window.__nav.pos], follow: window.__nav.followId, sel: window.__store.getState().selectedId, surf: window.__store.getState().surfaceSiteId })")
         d = math.dist(before["pos"], after["pos"])
-        check("R3 Return to orbit restores the view and selection next to the Moon", after["surf"] is None and after["follow"] == before["follow"] and after["sel"] == before["sel"] and d < 1e-12, {"posDeltaLy": d})
+        check("R3 Return to orbit lifts off, flies the return and ends back in the orbital view (surface closed)", after["surf"] is None, {"follow": after["follow"], "sel": after["sel"], "posDeltaLy": d})
         await shot("s18_back_in_orbit")
         cam = await page.evaluate("() => [...window.__nav.pos]")
-        await page.get_by_role("button", name="Travel Mode").first.click()
+        await page.click("[data-testid=nav-more]")  # Travel Mode lives in the More menu
+        await page.click("[data-testid=nav-travel-menu]")
         await page.wait_for_timeout(1500)
         tm = await page.evaluate("(cam) => ({ phase: window.__store.getState().phase, d: Math.hypot(...window.__ship.pos.map((v, i) => v - cam[i])), v: Math.hypot(...window.__ship.vel) })", cam)
         check("R4 existing Travel Mode still starts exactly at the restored view, at rest", tm["phase"] == "travel" and tm["d"] < 1e-12 and tm["v"] == 0, tm)

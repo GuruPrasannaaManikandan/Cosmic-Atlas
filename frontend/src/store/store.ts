@@ -25,22 +25,21 @@ interface State {
   quality: Quality
   showStats: boolean
   showOrbits: boolean
-  showGrid: boolean
   showLabels: boolean
   leftOpen: boolean
   rightOpen: boolean
   /** Timeline (Time Engine) shown on demand */
   timeOpen: boolean
-  dataOpen: boolean
   navMapOpen: boolean
   error: string | null
   message: string | null
-  datasetPoints: { id: string; name: string; pos: [number, number, number] }[]
   objectsVersion: number
   /** planetary surface exploration: the active site id (src/surface/sites.ts), null in orbit */
   surfaceSiteId: string | null
   enterSurface(siteId: string): void
   exitSurface(): void
+  /** move between two surface sites on the same body (carrier hop): the orbital return point is kept */
+  switchSurface(siteId: string): void
   setPhase(p: Phase): void
   select(id: string | null): void
   travel(id: string, instant?: boolean, viewDistanceLy?: number): void
@@ -135,17 +134,14 @@ export const useStore = create<State>((set, get) => {
     quality: 'balanced',
     showStats: false,
     showOrbits: true,
-    showGrid: false,
     showLabels: true,
     // contextual UI: the 3-D universe is the primary interface - panels open on demand
     leftOpen: false,
     rightOpen: false,
     timeOpen: false,
-    dataOpen: false,
     navMapOpen: false,
     error: null,
     message: null,
-    datasetPoints: [],
     objectsVersion: 0,
     surfaceSiteId: null,
     setPhase: (p) => set({ phase: p }),
@@ -239,6 +235,11 @@ export const useStore = create<State>((set, get) => {
         playing: s.playing,
       }
       set({ surfaceSiteId: siteId, playing: false, navMapOpen: false })
+    },
+    switchSurface: (siteId) => {
+      // only from one surface to another: "Return to orbit" later still lands where the visit started
+      if (!get().surfaceSiteId || get().surfaceSiteId === siteId) return
+      set({ surfaceSiteId: siteId })
     },
     exitSurface: () => {
       const r = surfaceReturn

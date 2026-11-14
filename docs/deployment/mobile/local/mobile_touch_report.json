@@ -1,0 +1,70 @@
+{
+ "checks": [
+  {
+   "check": "M0 the Unity Mars scene starts and reaches exploration on a phone (390 x 844, touch)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "M1 the on-screen joystick replaces the keyboard legend on a touch device",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "M2 the joystick drives THEIA forward and steers it",
+   "pass": true,
+   "detail": {
+    "forwardM": 6.02,
+    "turnRad": 1.57
+   }
+  },
+  {
+   "check": "M3 a two-finger pinch (spread) brings the Unity camera closer",
+   "pass": true,
+   "detail": {
+    "before": 7.5,
+    "after": 4
+   }
+  },
+  {
+   "check": "M4 Moon: a two-finger pinch changes the follow-camera distance (pinch in = farther)",
+   "pass": true,
+   "detail": {
+    "before": 4.4,
+    "after": 12.0
+   }
+  },
+  {
+   "check": "L1 the surface header is compact on a 360 x 640 phone (<= 28 % of the height)",
+   "pass": true,
+   "detail": {
+    "fraction": 0.172
+   }
+  },
+  {
+   "check": "L2 the selected Missions tab is inside the viewport on a 360 px phone",
+   "pass": true,
+   "detail": {
+    "left": 216.75,
+    "right": 350.625,
+    "vw": 360
+   }
+  },
+  {
+   "check": "L3 the Solar System object list starts closed on a portrait tablet",
+   "pass": true,
+   "detail": {
+    "leftOpen": false
+   }
+  },
+  {
+   "check": "C1 the second visit does not download the Unity player again (< 2 MB of /unity/ traffic)",
+   "pass": false,
+   "detail": {
+    "firstVisitMB": 96.1,
+    "secondVisitMB": 56.3
+   }
+  }
+ ],
+ "errors": []
+}

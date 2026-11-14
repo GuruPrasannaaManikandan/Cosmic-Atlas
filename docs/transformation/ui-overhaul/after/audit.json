@@ -1,0 +1,838 @@
+{
+ "states": {
+  "home@desktop": {
+   "overflowX": false,
+   "overlaps": [],
+   "nOverlaps": 0,
+   "covered": [],
+   "nCovered": 0,
+   "clipped": [],
+   "small": [],
+   "nSmall": 0,
+   "unlabelled": [],
+   "tiny": [
+    "span.home-conceptual \"conceptual\" 10px",
+    "span.home-conceptual \"conceptual\" 10px"
+   ],
+   "nTiny": 2,
+   "fontSizes": {
+    "13px": 12,
+    "12.5px": 1,
+    "11.5px": 11,
+    "40px": 1,
+    "16px": 6,
+    "14px": 4,
+    "10px": 2
+   },
+   "nCtrls": 30
+  },
+  "more@desktop": {
+   "overflowX": false,
+   "overlaps": [],
+   "nOverlaps": 0,
+   "covered": [],
+   "nCovered": 0,
+   "clipped": [],
+   "small": [],
+   "nSmall": 0,
+   "unlabelled": [],
+   "tiny": [
+    "span.home-conceptual \"conceptual\" 10px",
+    "span.home-conceptual \"conceptual\" 10px"
+   ],
+   "nTiny": 2,
+   "fontSizes": {
+    "13px": 12,
+    "12.5px": 1,
+    "11.5px": 11,
+    "40px": 1,
+    "16px": 6,
+    "14px": 4,
+    "10px": 2
+   },
+   "nCtrls": 37
+  },
+  "mc-relive@desktop": {
+   "overflowX": false,
+   "overlaps": [],
+   "nOverlaps": 0,
+   "covered": [],
+   "nCovered": 0,
+   "clipped": [],
+   "small": [
+    "a \"[NASA SP-4029]\" 85x16",
+    "a \"[NSSDCA]\" 53x16",
+    "a \"[NASA Science]\" 81x16",
+    "a \"[PDS]\" 29x16",
+    "a \"[NASA JPL]\" 58x16",
+    "a \"[NASA]\" 38x16",
+    "a \"[NSSDCA]\" 53x16"
+   ],
+   "nSmall": 7,
+   "unlabelled": [],
+   "tiny": [
+    "span.eyebrow \"ABANDONED BUT NOT FORGOTTEN\" 10px",
+    "span.eyebrow \"RELIVE MISSION \u00b7 NASA \u00b7 MOON\" 10px",
+    "span.eyebrow \"RELIVE MISSION \u00b7 NASA \u00b7 MARS\" 10px"
+   ],
+   "nTiny": 3,
+   "fontSizes": {
+    "10px": 3,
+    "22px": 1,
+    "12px": 3,
+    "11px": 2,
+    "18px": 2,
+    "13px": 6
+   },
+   "nCtrls": 17
+  },
+  "relive-intro@desktop": {
+   "overflowX": false,
+   "overlaps": [],
+   "nOverlaps": 0,
+   "covered": [],
+   "nCovered": 0,
+   "clipped": [],
+   "small": [],
+   "nSmall": 0,
+   "unlabelled": [],
+   "tiny": [
+    "span.eyebrow \"RELIVE THE MISSION \u00b7 Apollo \" 10px",
+    "span.eyebrow \"RELIVE THE MISSION\" 10px"
+   ],
+   "nTiny": 2,
+   "fontSizes": {
+    "10px": 2,
+    "15px": 1,
+    "19px": 1,
+    "11px": 1,
+    "13px": 4,
+    "28px": 1,
+    "16px": 2,
+    "12px": 1
+   },
+   "nCtrls": 8
+  },
+  "relive-play@desktop": {
+   "overflowX": false,
+   "overlaps": [],
+   "nOverlaps": 0,
+   "covered": [
+    [
+     "button.tick.on",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ]
+   ],
+   "nCovered": 28,
+   "clipped": [],
+   "small": [
+    "button.x \"\u00d7\" 22x20",
+    "#relive-card-know \"How do we know?\" 93x15",
+    "button.tick.on 3x11",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8"
+   ],
+   "nSmall": 92,
+   "unlabelled": [],
+   "tiny": [
+    "span.eyebrow \"RELIVE THE MISSION \u00b7 Apollo \" 10px",
+    "span \"First stage \u2014 S-IC\" 10.5px",
+    "span \"Second stage \u2014 S-II\" 10.5px",
+    "span \"Transposition, docking and e\" 10.5px",
+    "span \"Descent to Tranquility Base\" 10.5px",
+    "span \"Tranquility Base\" 10.5px",
+    "span \"Entry\" 10.5px",
+    "span \"Parachutes, splashdown and r\" 10.5px",
+    "span \"Quarantine and the samples\" 10.5px"
+   ],
+   "nTiny": 9,
+   "fontSizes": {
+    "10px": 1,
+    "15px": 2,
+    "19px": 1,
+    "11px": 1,
+    "13px": 4,
+    "13.5px": 1,
+    "10.5px": 8
+   },
+   "nCtrls": 114
+  },
+  "solar@desktop": {
+   "overflowX": false,
+   "overlaps": [],
+   "nOverlaps": 0,
+   "covered": [
+    [
+     "button.node \"\u25cbIo\"",
+     "canvas"
+    ],
+    [
+     "button.node \"\u25cbEuropa\"",
+     "canvas"
+    ],
+    [
+     "button.node \"\u25cbGanymede\"",
+     "canvas"
+    ],
+    [
+     "button.node \"\u25cbCallisto\"",
+     "canvas"
+    ]
+   ],
+   "nCovered": 4,
+   "clipped": [],
+   "small": [
+    "button.label.star \"Sun\" 40x21",
+    "button.label.planet \"Jupiter\" 54x21",
+    "button.label.planet \"Saturn\" 53x21",
+    "button.label.planet \"Uranus\" 56x21",
+    "button.label.planet \"Neptune\" 64x21"
+   ],
+   "nSmall": 5,
+   "unlabelled": [],
+   "tiny": [
+    "span \"Sun & planets\" 10.5px",
+    "span \"Moons of Earth & Mars\" 10.5px",
+    "span \"Moons of Jupiter\" 10.5px",
+    "label \"Frame\" 10px",
+    "label \"Scale\" 10px",
+    "label \"Target\" 10px"
+   ],
+   "nTiny": 6,
+   "fontSizes": {
+    "13px": 6,
+    "12.5px": 16,
+    "19px": 1,
+    "10.5px": 3,
+    "11px": 1,
+    "10px": 3,
+    "12px": 1
+   },
+   "nCtrls": 44
+  },
+  "planet@desktop": {
+   "overflowX": false,
+   "overlaps": [],
+   "nOverlaps": 0,
+   "covered": [
+    [
+     "button.node \"\u25cbIo\"",
+     "canvas"
+    ],
+    [
+     "button.node \"\u25cbEuropa\"",
+     "canvas"
+    ],
+    [
+     "button.node \"\u25cbGanymede\"",
+     "canvas"
+    ],
+    [
+     "button.node \"\u25cbCallisto\"",
+     "canvas"
+    ]
+   ],
+   "nCovered": 4,
+   "clipped": [],
+   "small": [
+    "button.label.planet \"Mars\" 47x21",
+    "button.label.planet \"Jupiter\" 54x21",
+    "button.label.planet \"Saturn\" 53x21",
+    "button.label.planet \"Uranus\" 56x21",
+    "button.label.planet \"Neptune\" 64x21",
+    "button.crumb-btn \"Solar System\" 82x22"
+   ],
+   "nSmall": 6,
+   "unlabelled": [],
+   "tiny": [
+    "span \"Sun & planets\" 10.5px",
+    "span \"Moons of Earth & Mars\" 10.5px",
+    "span \"Moons of Jupiter\" 10.5px",
+    "label \"Frame\" 10px",
+    "label \"Scale\" 10px",
+    "label \"Target\" 10px"
+   ],
+   "nTiny": 6,
+   "fontSizes": {
+    "13px": 6,
+    "12.5px": 16,
+    "19px": 1,
+    "10.5px": 3,
+    "11px": 1,
+    "10px": 3,
+    "12px": 1
+   },
+   "nCtrls": 46
+  },
+  "home@mobile": {
+   "overflowX": false,
+   "overlaps": [
+    [
+     "#open-sites-mars \"\u25cfExplore Mars8 landing sites\"",
+     "span \"Preparing the Solar System\u2026\""
+    ]
+   ],
+   "nOverlaps": 1,
+   "covered": [],
+   "nCovered": 0,
+   "clipped": [],
+   "small": [],
+   "nSmall": 0,
+   "unlabelled": [],
+   "tiny": [
+    "span.home-conceptual \"conceptual\" 10px",
+    "span.home-conceptual \"conceptual\" 10px"
+   ],
+   "nTiny": 2,
+   "fontSizes": {
+    "13px": 2,
+    "11.5px": 6,
+    "28px": 1,
+    "16px": 1,
+    "14px": 4,
+    "10px": 2
+   },
+   "nCtrls": 14
+  },
+  "more@mobile": {
+   "overflowX": false,
+   "overlaps": [
+    [
+     "#nav-solar-menu \"\u2600Solar System\"",
+     "span.home-kicker \"NASA mission heritage \u00b7 The \""
+    ],
+    [
+     "#nav-solar-menu \"\u2600Solar System\"",
+     "h1 \"Abandoned but Not Forgotten\""
+    ],
+    [
+     "#nav-explore-menu \"\u25c9Explore\"",
+     "h1 \"Abandoned but Not Forgotten\""
+    ],
+    [
+     "#nav-missions-menu \"\u272aMissions\"",
+     "p.home-tag \"Every machine has a story. E\""
+    ],
+    [
+     "#nav-discoveries-menu \"\ud83d\udef0Discoveries\"",
+     "p.home-tag \"Every machine has a story. E\""
+    ],
+    [
+     "#nav-discoveries-menu \"\ud83d\udef0Discoveries\"",
+     "p.home-lede \"Landers, rovers and experime\""
+    ],
+    [
+     "#nav-relive-menu \"\u25b6Relive a mission\"",
+     "p.home-lede \"Landers, rovers and experime\""
+    ],
+    [
+     "#nav-tour-menu \"\u2726Solar System tour\"",
+     "#open-sites-moon \"\u25d0Explore the Moon6 Apollo la\""
+    ],
+    [
+     "#nav-travel-menu \"\ud83d\ude80Travel Mode\"",
+     "#open-sites-moon \"\u25d0Explore the Moon6 Apollo la\""
+    ],
+    [
+     "#nav-archive-menu \"\ud83d\udef0Spacecraft archive\"",
+     "#open-sites-mars \"\u25cfExplore Mars8 landing sites\""
+    ],
+    [
+     "#nav-archive-menu \"\ud83d\udef0Spacecraft archive\"",
+     "span \"Preparing the Solar System\u2026\""
+    ],
+    [
+     "#nav-replay-opening-menu \"\u25ceReplay the opening\"",
+     "#open-sites-mars \"\u25cfExplore Mars8 landing sites\""
+    ],
+    [
+     "button.nav-menu-item \"?Help & controls\"",
+     "#home-relive \"\u25b6Relive a missionApollo 11 \u00b7\""
+    ],
+    [
+     "button.nav-menu-item \"\u24d8Scientific notes\"",
+     "#home-explore-solar \"\u2600Explore the Solar SystemThe\""
+    ],
+    [
+     "#open-sites-mars \"\u25cfExplore Mars8 landing sites\"",
+     "span \"Preparing the Solar System\u2026\""
+    ]
+   ],
+   "nOverlaps": 15,
+   "covered": [
+    [
+     "#open-sites-moon \"\u25d0Explore the Moon6 Apollo la\"",
+     "#nav-travel-menu \"\ud83d\ude80Travel Mode\""
+    ],
+    [
+     "#open-sites-mars \"\u25cfExplore Mars8 landing sites\"",
+     "#nav-replay-opening-menu \"\u25ceReplay the opening\""
+    ],
+    [
+     "#home-relive \"\u25b6Relive a missionApollo 11 \u00b7\"",
+     "div.nav-menu-h \"Help\""
+    ],
+    [
+     "#home-explore-solar \"\u2600Explore the Solar SystemThe\"",
+     "button.nav-menu-item \"\u24d8Scientific notes\""
+    ]
+   ],
+   "nCovered": 4,
+   "clipped": [],
+   "small": [],
+   "nSmall": 0,
+   "unlabelled": [],
+   "tiny": [
+    "span.home-conceptual \"conceptual\" 10px",
+    "span.home-conceptual \"conceptual\" 10px"
+   ],
+   "nTiny": 2,
+   "fontSizes": {
+    "13px": 2,
+    "11.5px": 6,
+    "28px": 1,
+    "16px": 1,
+    "14px": 4,
+    "10px": 2
+   },
+   "nCtrls": 25
+  },
+  "mc-relive@mobile": {
+   "overflowX": false,
+   "overlaps": [],
+   "nOverlaps": 0,
+   "covered": [
+    [
+     "a \"[NASA SP-4029]\"",
+     "footer.mc-foot.muted \"Relive Mission replays docum\""
+    ],
+    [
+     "a \"[NSSDCA]\"",
+     "footer.mc-foot.muted \"Relive Mission replays docum\""
+    ]
+   ],
+   "nCovered": 2,
+   "clipped": [],
+   "small": [
+    "a \"[NASA SP-4029]\" 85x16",
+    "a \"[NSSDCA]\" 53x16"
+   ],
+   "nSmall": 2,
+   "unlabelled": [],
+   "tiny": [
+    "span.eyebrow \"ABANDONED BUT NOT FORGOTTEN\" 10px",
+    "span.eyebrow \"RELIVE MISSION \u00b7 NASA \u00b7 MOON\" 10px"
+   ],
+   "nTiny": 2,
+   "fontSizes": {
+    "10px": 2,
+    "22px": 1,
+    "12px": 1,
+    "11px": 1,
+    "18px": 1,
+    "13px": 3
+   },
+   "nCtrls": 11
+  },
+  "relive-intro@mobile": {
+   "overflowX": false,
+   "overlaps": [],
+   "nOverlaps": 0,
+   "covered": [],
+   "nCovered": 0,
+   "clipped": [],
+   "small": [],
+   "nSmall": 0,
+   "unlabelled": [],
+   "tiny": [
+    "span.eyebrow \"RELIVE THE MISSION \u00b7 Apollo \" 10px",
+    "span.eyebrow \"RELIVE THE MISSION\" 10px"
+   ],
+   "nTiny": 2,
+   "fontSizes": {
+    "10px": 2,
+    "14px": 1,
+    "28px": 1,
+    "16px": 2,
+    "12px": 1
+   },
+   "nCtrls": 7
+  },
+  "relive-play@mobile": {
+   "overflowX": false,
+   "overlaps": [],
+   "nOverlaps": 0,
+   "covered": [
+    [
+     "#relive-jump-tli-ign \"Departure (TLI)\"",
+     "canvas"
+    ],
+    [
+     "button.tick.on",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ],
+    [
+     "button.tick",
+     "button.tick"
+    ]
+   ],
+   "nCovered": 78,
+   "clipped": [],
+   "small": [
+    "button.linkish.mini-t \"Engines, start! \u25b8\" 264x23",
+    "button.x \"\u00d7\" 22x20",
+    "button.tick.on 3x11",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8",
+    "button.tick 3x8"
+   ],
+   "nSmall": 92,
+   "unlabelled": [],
+   "tiny": [
+    "span.eyebrow \"RELIVE THE MISSION \u00b7 Apollo \" 10px",
+    "span \"First stage \u2014 S-IC\" 10.5px",
+    "span \"Second stage \u2014 S-II\" 10.5px",
+    "span \"Transposition, docking and e\" 10.5px",
+    "span \"Descent to Tranquility Base\" 10.5px",
+    "span \"Tranquility Base\" 10.5px",
+    "span \"Entry\" 10.5px",
+    "span \"Parachutes, splashdown and r\" 10.5px",
+    "span \"Quarantine and the samples\" 10.5px"
+   ],
+   "nTiny": 9,
+   "fontSizes": {
+    "10px": 1,
+    "14px": 1,
+    "10.5px": 8
+   },
+   "nCtrls": 105
+  },
+  "solar@mobile": {
+   "overflowX": false,
+   "overlaps": [],
+   "nOverlaps": 0,
+   "covered": [],
+   "nCovered": 0,
+   "clipped": [],
+   "small": [
+    "button.label.star \"Sun\" 40x21",
+    "button.label.planet \"Jupiter\" 54x21",
+    "button.label.planet \"Saturn\" 53x21",
+    "button.label.planet \"Neptune\" 64x21"
+   ],
+   "nSmall": 4,
+   "unlabelled": [],
+   "tiny": [],
+   "nTiny": 0,
+   "fontSizes": {
+    "13px": 1,
+    "12.5px": 1
+   },
+   "nCtrls": 18
+  },
+  "planet@mobile": {
+   "overflowX": false,
+   "overlaps": [
+    [
+     "button.btn.reopen \"\u2630 Objects\"",
+     "button.sel-chip-btn \"Details\""
+    ],
+    [
+     "button.btn.reopen \"\u2630 Objects\"",
+     "span.sel-chip-name \"Mars\""
+    ]
+   ],
+   "nOverlaps": 2,
+   "covered": [
+    [
+     "button.btn.reopen \"\u2630 Objects\"",
+     "span.sel-chip-name \"Mars\""
+    ]
+   ],
+   "nCovered": 1,
+   "clipped": [],
+   "small": [
+    "button.label.planet \"Mars\" 47x21",
+    "button.label.planet \"Jupiter\" 54x21",
+    "button.label.planet \"Saturn\" 53x21",
+    "button.label.planet \"Neptune\" 64x21",
+    "button.crumb-btn \"Solar System\" 82x22"
+   ],
+   "nSmall": 5,
+   "unlabelled": [],
+   "tiny": [],
+   "nTiny": 0,
+   "fontSizes": {
+    "13px": 1,
+    "12.5px": 1
+   },
+   "nCtrls": 20
+  }
+ },
+ "errors": []
+}

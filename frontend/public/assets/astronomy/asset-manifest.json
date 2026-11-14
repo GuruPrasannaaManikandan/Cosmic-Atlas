@@ -148,54 +148,6 @@
       "description": "Photorealistic 2K solar surface model featuring convective granulation patterns and magnetic active region sunspot complexes."
     },
     {
-      "id": "betelgeuse_surface_2k",
-      "name": "Betelgeuse ESO-VLT/SPHERE Red Supergiant Surface",
-      "path": "/assets/astronomy/textures/betelgeuse_surface_2k.jpg",
-      "type": "texture",
-      "source": "ESO Very Large Telescope (VLT) / SPHERE & Montarg\u00e8s et al. (2021)",
-      "license": "Public Domain (ESO / Science)",
-      "dimensions": [
-        2048,
-        1024
-      ],
-      "colorSpace": "sRGB",
-      "transparent": false,
-      "category": "star",
-      "description": "Reconstructed 2K red supergiant stellar surface depicting colossal convective plume cells and asymmetric dust cooling."
-    },
-    {
-      "id": "andromeda_m31_disk",
-      "name": "Andromeda Galaxy (M31) High-Definition Disk Model",
-      "path": "/assets/astronomy/textures/andromeda_m31_disk.png",
-      "type": "texture",
-      "source": "NASA/ESA Hubble Space Telescope & GALEX Composite",
-      "license": "Public Domain",
-      "dimensions": [
-        1024,
-        1024
-      ],
-      "colorSpace": "sRGB",
-      "transparent": true,
-      "category": "galaxy",
-      "description": "High-definition 1K spiral galaxy disk texture featuring bright Population II stellar bulge, dust extinction lanes, and star-forming spiral arms."
-    },
-    {
-      "id": "carina_emission_nebula",
-      "name": "Carina Nebula (NGC 3372) Multi-Wavelength Emission Map",
-      "path": "/assets/astronomy/textures/carina_emission_nebula.png",
-      "type": "texture",
-      "source": "NASA/ESA Hubble Heritage & ESO VLT Hawk-I Infrared/Optical",
-      "license": "Public Domain",
-      "dimensions": [
-        1024,
-        1024
-      ],
-      "colorSpace": "sRGB",
-      "transparent": true,
-      "category": "nebula",
-      "description": "Rich multi-wavelength emission cloud texture showcasing ionized hydrogen (H-alpha) cavities, O-III filaments, and cold dust absorption pillars."
-    },
-    {
       "id": "ss_phobos",
       "name": "Phobos global surface map",
       "path": "/assets/astronomy/textures/phobos_1k.jpg",

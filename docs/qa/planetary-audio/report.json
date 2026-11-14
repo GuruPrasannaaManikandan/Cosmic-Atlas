@@ -1,0 +1,561 @@
+{
+ "checks": [
+  {
+   "check": "A1 no sound before a user gesture; the first click starts the one shared audio context",
+   "pass": true,
+   "detail": {
+    "before": "none",
+    "after": "running"
+   }
+  },
+  {
+   "check": "A2 one context and four buses (ambience, mechanical, mission, cinematic)",
+   "pass": true,
+   "detail": {
+    "ambience": 0.735,
+    "mechanical": 0.735,
+    "mission": 0.898,
+    "cinematic": 0.46
+   }
+  },
+  {
+   "check": "B1 category and master volumes are saved and restored after a reload",
+   "pass": true,
+   "detail": {
+    "stored": {
+     "muted": false,
+     "master": 0.55,
+     "ambience": 0.3,
+     "mechanical": 0.8,
+     "mission": 0.9,
+     "narration": 1,
+     "cinematic": 0.5
+    },
+    "afterReload": {
+     "muted": false,
+     "master": 0.55,
+     "ambience": 0.3,
+     "mechanical": 0.8,
+     "mission": 0.9,
+     "narration": 1,
+     "cinematic": 0.5
+    }
+   }
+  },
+  {
+   "check": "B2 the restored volumes are applied on the audio graph",
+   "pass": true,
+   "detail": {
+    "master": 0.55,
+    "buses": {
+     "ambience": 0.3,
+     "mechanical": 0.8,
+     "mission": 0.9,
+     "cinematic": 0.5
+    }
+   }
+  },
+  {
+   "check": "C1 the master switch silences everything (master gain 0, narration volume 0)",
+   "pass": true,
+   "detail": {
+    "master": 0,
+    "narration": 0
+   }
+  },
+  {
+   "check": "C2 switching it back on restores the chosen master volume",
+   "pass": true,
+   "detail": {
+    "master": 0.55
+   }
+  },
+  {
+   "check": "D1 at liftoff (in air, near the pad) the engine is heard through the air",
+   "pass": true,
+   "detail": {
+    "owner": "relive",
+    "medium": "earth",
+    "levels": {
+     "wind": 0.09064057262292757,
+     "dust": 0,
+     "engine": 0.9,
+     "air": 0,
+     "motor": 0,
+     "suit": 0,
+     "breath": 0
+    },
+    "grains": 0,
+    "oneShots": 0
+   }
+  },
+  {
+   "check": "D2 in space there is no external engine, airflow or wind (vacuum)",
+   "pass": true,
+   "detail": {
+    "owner": "relive",
+    "medium": "space",
+    "levels": {
+     "wind": 0,
+     "dust": 0,
+     "engine": 0,
+     "air": 0,
+     "motor": 0,
+     "suit": 0,
+     "breath": 0
+    },
+    "grains": 0,
+    "oneShots": 0
+   }
+  },
+  {
+   "check": "E1 the MER landing uses airbags, retro-rockets, retraction, petals and egress; no sky-crane cue",
+   "pass": true,
+   "detail": [
+    "airbag",
+    "beep",
+    "bounce",
+    "chute",
+    "egress",
+    "ignition",
+    "petals",
+    "pyro",
+    "retract",
+    "retro",
+    "staging"
+   ]
+  },
+  {
+   "check": "E2 playing through the airbag inflation plays an audible cue in the Martian air",
+   "pass": true,
+   "detail": [
+    {
+     "cue": "airbag",
+     "medium": "mars",
+     "gain": 0.1981951682096085
+    }
+   ]
+  },
+  {
+   "check": "F0 the Unity Mars scene is ready (Victoria crater)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "F1 driving THEIA: motor whine and wheel-on-regolith grains (in thin Martian air)",
+   "pass": true,
+   "detail": {
+    "motor": 0.0892840068578552,
+    "grains": 22
+   }
+  },
+  {
+   "check": "F2 when THEIA stops, the motor stops (nothing continues after its event)",
+   "pass": true,
+   "detail": {
+    "motor": 0
+   }
+  },
+  {
+   "check": "G1 the simulated dust storm builds up: wind and dust audio rise above the calm levels",
+   "pass": true,
+   "detail": {
+    "weather": {
+     "mode": "storm",
+     "dust": 0.8999219007688773,
+     "windMs": 19.99843801537755
+    },
+    "calm": {
+     "wind": 0.09355671623107271,
+     "dust": 0
+    },
+    "storm": {
+     "wind": 0.6569685164416963,
+     "dust": 0.0776526323718222
+    }
+   }
+  },
+  {
+   "check": "G2 the storm is applied in the Unity scene (dust particles, optical depth, fog)",
+   "pass": true,
+   "detail": {
+    "dust": 0.8912126421928406,
+    "windMs": 19.82425308227539,
+    "tau": 3.1280316054821014,
+    "fogEnd": 9627.2421875
+   }
+  },
+  {
+   "check": "G3 a storm chip says it is simulated",
+   "pass": true,
+   "detail": "\ud83c\udf2a Simulated dust storm \u00b7 end \u2715"
+  },
+  {
+   "check": "I0 the Sound settings are reachable on the Mars surface (the app bar is hidden there)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "I1 muting from the surface silences the soundscape",
+   "pass": true,
+   "detail": {
+    "master": 0
+   }
+  },
+  {
+   "check": "I2 the soundscape does not cost frame time (median p50 sound on vs muted, within 10 % / 2 ms)",
+   "pass": true,
+   "detail": {
+    "on": [
+     33,
+     33,
+     33
+    ],
+    "off": [
+     33,
+     33
+    ]
+   }
+  },
+  {
+   "check": "H1 while the narrator speaks, ambience is ducked (and speech uses the narration volume)",
+   "pass": true,
+   "detail": {
+    "duck": 0.35,
+    "spoken": [
+     {
+      "volume": 0.550000011920929,
+      "text": "This is the Laser Ranging Retroreflector"
+     }
+    ],
+    "narration": 0.55,
+    "speechEngine": true
+   }
+  },
+  {
+   "check": "H2 stopping the narrator restores the ambience",
+   "pass": true,
+   "detail": {
+    "duck": 1
+   }
+  },
+  {
+   "check": "Z1 no console errors",
+   "pass": true,
+   "detail": []
+  }
+ ],
+ "errors": [],
+ "metrics": {
+  "a11Events": [
+   "sic-start-cmd",
+   "sic-ignition",
+   "sic-thrust-ok",
+   "range-zero",
+   "holddown",
+   "liftoff",
+   "yaw",
+   "roll",
+   "mach1",
+   "maxq",
+   "sic-ceco",
+   "sic-oeco",
+   "sic-sep",
+   "sii-ign",
+   "sii-interstage",
+   "les-jett",
+   "sii-ceco",
+   "sic-impact",
+   "sii-oeco",
+   "sii-sep"
+  ],
+  "oppCues": [
+   [
+    "liftoff",
+    0,
+    "ignition"
+   ],
+   [
+    "gem-burnout",
+    58,
+    null
+   ],
+   [
+    "gem-airlit",
+    60,
+    "ignition"
+   ],
+   [
+    "meco",
+    265,
+    null
+   ],
+   [
+    "stage2-ign",
+    278,
+    "staging"
+   ],
+   [
+    "fairing",
+    290,
+    "pyro"
+   ],
+   [
+    "seco1",
+    540,
+    null
+   ],
+   [
+    "stage2-restart",
+    4140,
+    "ignition"
+   ],
+   [
+    "spin",
+    4230,
+    null
+   ],
+   [
+    "stage3-ign",
+    4260,
+    "ignition"
+   ],
+   [
+    "stage3-out",
+    4350,
+    null
+   ],
+   [
+    "despin",
+    4420,
+    "pyro"
+   ],
+   [
+    "sep",
+    4980,
+    "pyro"
+   ],
+   [
+    "cruise",
+    5580,
+    null
+   ],
+   [
+    "approach",
+    13380105,
+    null
+   ],
+   [
+    "entry-turn",
+    17367663.8,
+    null
+   ],
+   [
+    "cruise-sep",
+    17370963.8,
+    "pyro"
+   ],
+   [
+    "entry",
+    17371863.8,
+    null
+   ],
+   [
+    "chute",
+    17372114.1,
+    "chute"
+   ],
+   [
+    "heatshield",
+    17372134.1,
+    "pyro"
+   ],
+   [
+    "lander-sep",
+    17372144.1,
+    "pyro"
+   ],
+   [
+    "radar",
+    17372173.8,
+    "beep"
+   ],
+   [
+    "dimes",
+    17372181.8,
+    null
+   ],
+   [
+    "airbags",
+    17372199.6,
+    "airbag"
+   ],
+   [
+    "rad",
+    17372200.1,
+    "retro"
+   ],
+   [
+    "bridle-cut",
+    17372204.3,
+    "pyro"
+   ],
+   [
+    "impact",
+    17372205,
+    "bounce"
+   ],
+   [
+    "rest",
+    17372325,
+    null
+   ],
+   [
+    "retract",
+    17374125,
+    "retract"
+   ],
+   [
+    "petals",
+    17383125,
+    "petals"
+   ],
+   [
+    "egress",
+    17912565,
+    "egress"
+   ],
+   [
+    "water",
+    20551305,
+    null
+   ],
+   [
+    "eagle-exit",
+    22279305,
+    null
+   ],
+   [
+    "endurance",
+    33165705,
+    null
+   ],
+   [
+    "heat-shield-rock",
+    46903305,
+    null
+   ],
+   [
+    "freed",
+    59949705,
+    null
+   ],
+   [
+    "victoria-arrival",
+    99434505,
+    null
+   ],
+   [
+    "dust-2007",
+    127082505,
+    null
+   ],
+   [
+    "victoria-entry",
+    131834505,
+    null
+   ],
+   [
+    "viking-record",
+    216679305,
+    null
+   ],
+   [
+    "endeavour",
+    255213705,
+    null
+   ],
+   [
+    "lrv-record",
+    311028105,
+    null
+   ],
+   [
+    "solander",
+    317680905,
+    null
+   ],
+   [
+    "marathon",
+    369607305,
+    null
+   ],
+   [
+    "steepest",
+    399933705,
+    null
+   ],
+   [
+    "perseverance-valley",
+    435962505,
+    null
+   ],
+   [
+    "last-contact",
+    470954505,
+    "beep"
+   ],
+   [
+    "end",
+    492381705,
+    null
+   ]
+  ],
+  "oppCueLog": {
+   "requested": 1,
+   "played": 1,
+   "silenced": 0,
+   "last": [
+    {
+     "cue": "airbag",
+     "medium": "mars",
+     "gain": 0.1981951682096085
+    }
+   ]
+  },
+  "perf": {
+   "p50": {
+    "on": [
+     33,
+     33,
+     33
+    ],
+    "off": [
+     33,
+     33
+    ]
+   },
+   "beforeStorm": {
+    "profile": "balanced",
+    "msP50": 33,
+    "msP95": 35,
+    "msP99": 38,
+    "width": 1600,
+    "height": 900,
+    "drawCalls": 479,
+    "triangles": 2228136,
+    "setPass": 53,
+    "rebases": 0,
+    "pathT": 0,
+    "msMax": 67,
+    "gcUsedMB": 32.2109375,
+    "gcReservedMB": 169.11328125,
+    "totalUsedMB": 113.56155300140381,
+    "rockInstances": 4896,
+    "rockDrawCalls": 96,
+    "rockTrianglesM": 0.623616,
+    "rockRebuildMaxMs": 0.30000001192092896
+   }
+  }
+ }
+}

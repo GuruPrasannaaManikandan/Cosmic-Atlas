@@ -188,7 +188,7 @@
    "provenance": "MEASURED (CTX DTM, ~20 m posts, sampled at 250 m)",
    "extentKm": 100,
    "albedo": "CTX orthoimages of the same DTMs, colourised with an ILLUSTRATIVE soil ramp",
-   "validFraction": 0.623
+   "validFraction": 0.994
   }
  }
 }

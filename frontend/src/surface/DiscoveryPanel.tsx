@@ -7,11 +7,12 @@ import { useStore } from '../store/store'
 import { useSurface, PanelTab } from './surfaceState'
 import { VALID_FROM, VALID_TO } from '../astro/ephemeris'
 import { ComponentRecord } from '../discovery/ComponentRecord'
+import { plainObject } from '../discovery/plain'
 import { noteRecordTab } from '../discovery/tracking'
 
 /** short visible labels; the accessible name always contains the visible label (WCAG 2.5.3) */
 const TABS: { id: PanelTab; label: string; name: string }[] = [
-  { id: 'overview', label: 'Overview', name: 'Mission Overview' },
+  { id: 'overview', label: 'Record', name: 'Mission record and sources' },
   { id: 'inspect', label: 'Inspect', name: 'Engineering Inspection' },
   { id: 'story', label: 'Story', name: 'Historical Story' },
   { id: 'specs', label: 'Specifications', name: 'Technical Specifications' },
@@ -153,7 +154,8 @@ function NarratorPanel({ objectId }: { objectId: string }) {
   )
 }
 
-export function DiscoveryPanel({ inspectNote, clockButtons = true, onRelive }: { inspectNote?: string; clockButtons?: boolean; onRelive?: () => void } = {}) {
+/** onClose: Mars opens this record on demand from its compact card, and closing it returns to the card (the Moon ends the inspection) */
+export function DiscoveryPanel({ inspectNote, clockButtons = true, onRelive, onClose }: { inspectNote?: string; clockButtons?: boolean; onRelive?: () => void; onClose?: () => void } = {}) {
   const panel = useSurface((s) => s.panel)!
   const component = useSurface((s) => s.component)
   const lmModel = useSurface((s) => s.lmModel)
@@ -173,6 +175,7 @@ export function DiscoveryPanel({ inspectNote, clockButtons = true, onRelive }: {
   const collapsed = useSurface((s) => s.panelCollapsed)
   const close = () => {
     narrator.stop()
+    if (onClose) return onClose()
     set({ panel: null, component: null, panelCollapsed: false })
   }
   // tablist keyboard model: arrows move between tabs (with wrap), Home / End jump; focus follows selection
@@ -214,6 +217,7 @@ export function DiscoveryPanel({ inspectNote, clockButtons = true, onRelive }: {
         </div>
       </header>
       <div id="discovery-content" className="discovery-content" hidden={collapsed}>
+      {plainObject(obj.id) && <p className="discovery-plain" data-testid="object-plain">{plainObject(obj.id)}</p>}
       <div className="discovery-tabs" role="tablist" aria-label="Record sections" onKeyDown={onTabKey}>
         {TABS.map((t) => (
           <button

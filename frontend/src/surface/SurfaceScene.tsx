@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
+import { planetaryAudio } from '../audio/planetaryAudio'
+import { saveTorch } from './surfaceState'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useStore } from '../store/store'
@@ -10,6 +12,8 @@ import { elevationDeg, azimuthDeg } from './lighting'
 import { planetFor, PlanetEnvironment } from './planets'
 import { measureSafeArea, placeBubble, SafeArea } from './hudLayout'
 import { useSurface, surfaceDebug, surfaceControl } from './surfaceState'
+import { useRelive } from '../relive/player'
+import { takePendingRestore, verifyPresent } from '../relive/presentState'
 import { useGuide, announceOnce, approachLine, discoverLine, inspectHint } from './guide'
 import { useNarrator } from './narrator'
 import { bearingDeg } from './geo'
@@ -45,7 +49,8 @@ export const hardwareGroups = new Map<string, THREE.Group>()
 const PITCH_MIN = -1.25
 const PITCH_MAX = 0.75
 /** on-screen (touch) input, merged with the keyboard (central input manager) every frame */
-export const virtualInput = { forward: 0, right: 0, run: false, jump: false }
+import { virtualInput } from '../input/virtualInput'
+export { virtualInput } // the touch controls' axes (input/virtualInput.ts)
 
 export interface SceneEnv {
   site: SurfaceSite
@@ -411,6 +416,22 @@ function Player({ env }: { env: SceneEnv }) {
   const lastPanel = useRef<string | null>(null)
   /** soft flood light from the inspection camera (a presentation aid while inspecting, like a photographer's fill) */
   const inspectLight = useRef<THREE.PointLight>(null)
+  /** Neil's helmet torch: a spotlight from the helmet along his view (or onto the instrument being inspected) */
+  const torch = useRef<THREE.SpotLight>(null)
+  const torchTarget = useMemo(() => new THREE.Object3D(), [])
+  const envNow = useRef(env)
+  envNow.current = env
+  const torchOn = useSurface((s) => s.torch.on)
+  const torchBeam = useSurface((s) => s.torch.beam)
+  const lastAlt = useRef(-1)
+  // the soundscape: the Moon outside is silent; inside Neil's suit its fan and his breathing (contact path)
+  useEffect(() => { planetaryAudio.claim('moon-surface'); return () => planetaryAudio.release('moon-surface') }, [])
+  // the torch switches itself on after sunset unless the user has chosen (a manual choice is never overridden)
+  useEffect(() => {
+    const st = useSurface.getState()
+    const dark = !env.sunUp || Math.asin(Math.max(-1, Math.min(1, env.sunDir.y))) < (3 * Math.PI) / 180
+    if (!st.torch.manual && st.torch.on !== dark) { const t = { ...st.torch, on: dark }; st.set({ torch: t }); saveTorch(t) }
+  }, [env.sunUp, env.sunDir])
   const reduced = useMemo(() => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches, [])
 
   // debug/test hooks
@@ -433,6 +454,14 @@ function Player({ env }: { env: SceneEnv }) {
     }
     surfaceDebug.character = () => ({ ...ch.current, camYaw: look.current.yaw, camPitch: look.current.pitch })
     surfaceDebug.camera = () => ({ pos: camera.position.toArray(), mode: useSurface.getState().camMode })
+    // Relive rebuilt return: the exact present-day pose, camera and HUD (not the landing spot)
+    const pr = takePendingRestore(env.site.id)
+    if (pr?.pose) {
+      const p = pr.pose, u = pr.ui
+      surfaceControl.restore({ pos: [p.x, p.y ?? ground.heightAt(p.x, p.z), p.z], yaw: p.heading, camYaw: p.camYaw, camPitch: p.camPitch, camDist: p.camDist, camMode: u.camMode as never })
+      useSurface.getState().set({ intro: false, discovered: [...u.discovered], panel: u.panel as never, component: u.component, panelCollapsed: u.panelCollapsed, mapOpen: u.mapOpen, helpOpen: u.helpOpen, paused: u.paused, lmModel: u.lmModel as never })
+      window.setTimeout(() => verifyPresent(pr, 'rebuilt'), 1500)
+    }
     // third-person framing check: the astronaut's projected bounds (NDC) and their share of the screen height
     surfaceDebug.astronautScreen = () => {
       const a = astro.current
@@ -462,7 +491,15 @@ function Player({ env }: { env: SceneEnv }) {
       return { inside: x0 >= -1.02 && x1 <= 1.02 && y0 >= -1.02 && y1 <= 1.02, ndc: [r(x0), r(y0), r(x1), r(y1)], widthFraction: r((x1 - x0) / 2), heightFraction: r((y1 - y0) / 2) }
     }
     surfaceDebug.terrain = () => ({ daylightMs: env.site.daylight.ms, kind: ground.kind, product: ground.kind === 'dtm' ? (ground as DtmTerrain).meta.source.product : null, horizonReliefM: ground.kind === 'dtm' ? (ground as DtmTerrain).horizon?.meta.reliefM ?? null : null, objects: env.placed.map((p) => ({ id: p.id, x: p.x, z: p.z, y: p.y, model: p.modelId })) })
+    // the lighting as rendered: the metered exposure, the Sun, Neil's torch (for the checks)
+    surfaceDebug.lighting = () => {
+      const T = torch.current
+      const env = envNow.current
+      return { exposure: Math.round(gl.toneMappingExposure * 100) / 100, sunElDeg: Math.round((Math.asin(Math.max(-1, Math.min(1, env.sunDir.y))) * 180) / Math.PI * 10) / 10, sunUp: env.sunUp,
+        torch: T ? { intensity: Math.round(T.intensity), angle: T.angle, visible: T.intensity > 0.5, castShadow: T.castShadow, distance: T.distance, decay: T.decay, pos: T.position.toArray().map((v) => Math.round(v * 10) / 10), target: torchTarget.position.toArray().map((v) => Math.round(v * 10) / 10) } : null }
+    }
     return () => {
+      surfaceDebug.lighting = undefined
       surfaceControl.snapshot = surfaceControl.restore = surfaceControl.replayDescent = undefined
       surfaceDebug.teleport = undefined
       surfaceDebug.character = undefined
@@ -512,10 +549,29 @@ function Player({ env }: { env: SceneEnv }) {
         useSurface.getState().set({ helpOpen: true })
         releaseLock()
       }, WALK),
+      // Neil's helmet torch (T): a manual choice, kept for the session and never overridden by the auto switch
+      ...(['PLANETARY_EXPLORATION', 'HARDWARE_INSPECTION'] as InputMode[]).map((m) => input.on('torch', () => {
+        const S = useSurface.getState()
+        const t = { ...S.torch, on: !S.torch.on, manual: true }
+        S.set({ torch: t }); saveTorch(t)
+      }, m)),
     ]
     let drag: { x: number; y: number } | null = null
+    // two touch pointers pinch to zoom (spread = closer); one drags to look, as before
+    const touches = new Map<number, { x: number; y: number }>()
+    let pinch = 0
+    const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y) }
+    const zoomBy = (k: number) => {
+      const L = look.current
+      if (useSurface.getState().panel) L.inspZoom = THREE.MathUtils.clamp(L.inspZoom * k, 0.45, 2.5)
+      else L.dist = THREE.MathUtils.clamp(L.dist * k, 2.2, 12)
+    }
     const pd = (e: PointerEvent) => {
       const S = useSurface.getState()
+      if (e.pointerType === 'touch') {
+        touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
+        if (touches.size === 2) { pinch = spread(); drag = null; return }
+      }
       drag = { x: e.clientX, y: e.clientY }
       if (input.settings.mouseLook && !S.panel && !S.mapOpen && !S.paused && !S.intro && e.pointerType === 'mouse' && !document.pointerLockElement) {
         try {
@@ -538,28 +594,43 @@ function Player({ env }: { env: SceneEnv }) {
       }
     }
     const pm = (e: PointerEvent) => {
+      const t = touches.get(e.pointerId)
+      if (t) {
+        t.x = e.clientX
+        t.y = e.clientY
+        if (touches.size >= 2) {
+          const d = spread()
+          if (pinch > 0 && d > 0) zoomBy(pinch / d)
+          pinch = d
+          return
+        }
+      }
       if (document.pointerLockElement === el) return turn(e.movementX, e.movementY)
       if (drag && e.buttons) {
         turn(e.clientX - drag.x, e.clientY - drag.y)
         drag = { x: e.clientX, y: e.clientY }
       }
     }
-    const pu = () => (drag = null)
+    const pu = (e: PointerEvent) => {
+      touches.delete(e.pointerId)
+      if (touches.size < 2) pinch = 0
+      drag = null
+    }
     const wh = (e: WheelEvent) => {
       e.preventDefault()
-      const L = look.current
-      if (useSurface.getState().panel) L.inspZoom = THREE.MathUtils.clamp(L.inspZoom * (1 + Math.sign(e.deltaY) * 0.1), 0.45, 2.5)
-      else L.dist = THREE.MathUtils.clamp(L.dist * (1 + Math.sign(e.deltaY) * 0.1), 2.2, 12)
+      zoomBy(1 + Math.sign(e.deltaY) * 0.1)
     }
     el.addEventListener('pointerdown', pd)
     window.addEventListener('pointermove', pm)
     window.addEventListener('pointerup', pu)
+    window.addEventListener('pointercancel', pu)
     el.addEventListener('wheel', wh, { passive: false })
     return () => {
       offs.forEach((off) => off())
       el.removeEventListener('pointerdown', pd)
       window.removeEventListener('pointermove', pm)
       window.removeEventListener('pointerup', pu)
+      window.removeEventListener('pointercancel', pu)
       el.removeEventListener('wheel', wh)
       input.releaseAll()
       releaseLock()
@@ -819,6 +890,34 @@ function Player({ env }: { env: SceneEnv }) {
       inspectLight.current.position.copy(camPos.current)
       inspectLight.current.intensity = S.panel ? 6 : 0
     }
+    // Neil's torch: from the helmet, along the view (camera → target), a little down; onto the instrument while
+    // inspecting. A spotlight with physical falloff and shadows; no visible beam (no air to scatter it).
+    const T = torch.current
+    if (T) {
+      const helmet = new THREE.Vector3(c.pos[0], c.pos[1] + 1.72, c.pos[2])
+      let aim: THREE.Vector3
+      const insp = S.panel ? env.placed.find((o) => o.id === S.panel!.objectId) : null
+      if (insp) aim = new THREE.Vector3(insp.x, env.terrain.heightAt(insp.x, insp.z) + 0.8, insp.z)
+      else {
+        const dir = camTarget.current.clone().sub(camPos.current).normalize()
+        dir.y -= 0.18
+        aim = helmet.clone().add(dir.normalize().multiplyScalar(12))
+      }
+      T.position.copy(helmet)
+      torchTarget.position.copy(aim)
+      torchTarget.updateMatrixWorld()
+      const want = torchOn && !astroHidden ? (torchBeam === 'narrow' ? 260 : 140) : 0
+      T.intensity += (want - T.intensity) * (1 - Math.exp(-dt * 10)) // a smooth switch, not a flash
+      T.angle = torchBeam === 'narrow' ? 0.33 : 0.6
+      // the light stays in the scene (switching .visible changes the light count and recompiles every material);
+      // while it is off its shadow map is not re-rendered, so an unused torch costs nothing per frame
+      const lit = T.intensity > 0.5
+      if (want === 0 && T.intensity < 0.5) T.intensity = 0
+      T.shadow.autoUpdate = lit
+    }
+    // the lander's height for the landing / liftoff overlay (it says "touchdown" only when it has touched down)
+    if (LS.phase !== 'parked' && (Math.abs(lst.h - lastAlt.current) > 0.4 || (lst.h === 0 && lastAlt.current !== 0))) { lastAlt.current = lst.h; S.set({ landerAlt: lst.h }) }
+    planetaryAudio.update('moon-surface', { medium: 'moon', suit: LS.phase === 'parked' && !S.intro && !astroHidden, thrusters: lst.thrust > 0 ? [{ thrust: lst.thrust, distanceM: camPos.current.distanceTo(new THREE.Vector3(spot.x, lg + lst.h, spot.z)), pressure: 0, kind: 'carrier' }] : [], paused: S.paused })
 
     // discovery + interaction (5 Hz)
     const now = performance.now()
@@ -846,7 +945,7 @@ function Player({ env }: { env: SceneEnv }) {
         patch.discovered = [...S.discovered, ...newly]
         patch.banner = newly[0]
         if (bannerTimer.current) clearTimeout(bannerTimer.current)
-        bannerTimer.current = window.setTimeout(() => useSurface.getState().set({ banner: null }), 5000)
+        bannerTimer.current = window.setTimeout(() => useSurface.getState().set({ banner: null }), 9000)
       }
       S.set(patch)
     }
@@ -873,8 +972,11 @@ function Player({ env }: { env: SceneEnv }) {
         shadow-normalBias={0.04}
       />
       <pointLight ref={inspectLight} intensity={0} distance={30} decay={1.2} color="#e8eeff" />
+      <primitive object={torchTarget} />
+      <spotLight ref={torch} target={torchTarget} intensity={0} distance={60} decay={2} angle={0.6} penumbra={0.45} color="#f3f6ff"
+        castShadow shadow-mapSize={[1024, 1024]} shadow-camera-near={0.3} shadow-camera-far={60} shadow-bias={-0.0006} shadow-normalBias={0.03} />
       <DetailPatch terrain={env.terrain} follow={followRef} color={env.planet.ground.color} />
-      <Astronaut ref={astro} visibleBody={useSurface((s) => s.camMode) !== 'first'} />
+      <Astronaut ref={astro} visibleBody={useSurface((s) => s.camMode) !== 'first'} lamp={torchOn} />
       <SurfaceLander env={env} state={landerState} />
       <instancedMesh ref={prints} args={[printGeo, printMat, 500]} receiveShadow frustumCulled={false} />
       <points geometry={dust.geo} frustumCulled={false}>
@@ -920,14 +1022,33 @@ function Waypoint({ env }: { env: SceneEnv }) {
   )
 }
 
+/**
+ * Exposure, metered for SUNLIT regolith (the way the Apollo cameras were set for the bright ground): the Moon's lit
+ * surface receives sunlight × sin(Sun elevation), and the Apollo landings happened with the Sun 10–25° up, so a fixed
+ * exposure left every site underexposed (the "too dark" surface). The exposure follows the Sun's elevation; nothing is
+ * added to the light, so the shadows stay deep (no air to scatter light into them). At night: Earthshine + the torch.
+ */
+function ExposureMeter({ env }: { env: SceneEnv }) {
+  const { gl } = useThree()
+  useFrame((_, dt) => {
+    const sinEl = Math.max(0, env.sunDir.y)
+    const want = env.sunUp ? Math.min(3.4, Math.max(1, 0.6 / Math.max(0.12, sinEl))) : 1.5
+    gl.toneMappingExposure += (want - gl.toneMappingExposure) * (1 - Math.exp(-dt * 2))
+  })
+  return null
+}
+
 export function SurfaceScene({ site, dtm }: { site: SurfaceSite; dtm: DtmData }) {
   const simMs = useStore((s) => s.simMs)
   const quality = useStore((s) => s.quality)
   const lmModel = useSurface((s) => s.lmModel)
   const env = useEnv(site, simMs, lmModel, dtm)
   const segments = quality === 'performance' ? 260 : quality === 'balanced' ? 400 : 520
+  // a historical replay started from here: this scene stays loaded (state kept) and stops rendering until it ends
+  const reliving = useRelive((s) => !!s.id)
   return (
     <Canvas
+      frameloop={reliving ? 'never' : 'always'}
       shadows="soft"
       gl={{ antialias: quality !== 'performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.0, powerPreference: 'high-performance', logarithmicDepthBuffer: true }}
       dpr={quality === 'performance' ? 1 : quality === 'balanced' ? [1, 1.5] : [1, 2]}
@@ -941,6 +1062,7 @@ export function SurfaceScene({ site, dtm }: { site: SurfaceSite; dtm: DtmData })
         <directionalLight position={env.earthDir.clone().multiplyScalar(100)} intensity={env.planet.nightFill.intensity} color={env.planet.nightFill.color} />
       )}
       <ambientLight intensity={0.03} />
+      <ExposureMeter env={env} />
       <Sky env={env} />
       <TerrainMesh env={env} segments={segments} />
       <Rocks terrain={env.terrain} color={env.planet.ground.rockColor} />

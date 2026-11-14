@@ -1,0 +1,661 @@
+{
+ "mission": "mer-opportunity",
+ "quality": "ultra",
+ "viewport": [
+  1600,
+  900
+ ],
+ "events": {
+  "liftoff": {
+   "perf": {
+    "fps": 60,
+    "meanMs": 16.66,
+    "p95Ms": 18.5,
+    "p99Ms": 19.4,
+    "sceneUpdateMs": 0.16,
+    "drawCalls": 59,
+    "triangles": 319696,
+    "geometries": 60,
+    "textures": 4,
+    "heapMB": 72.7
+   },
+   "ui": {
+    "card": [
+     10,
+     687,
+     340,
+     109
+    ],
+    "top": [
+     10,
+     10,
+     1580,
+     49
+    ],
+    "bottom": [
+     10,
+     808,
+     1580,
+     82
+    ],
+    "tele": null
+   }
+  },
+  "gem-airlit": {
+   "perf": {
+    "fps": 60,
+    "meanMs": 16.66,
+    "p95Ms": 18.3,
+    "p99Ms": 18.8,
+    "sceneUpdateMs": 0.12,
+    "drawCalls": 37,
+    "triangles": 313808,
+    "geometries": 63,
+    "textures": 4,
+    "heapMB": 91.3
+   },
+   "ui": {
+    "card": [
+     1250,
+     666,
+     340,
+     130
+    ],
+    "top": [
+     10,
+     10,
+     1580,
+     49
+    ],
+    "bottom": [
+     10,
+     808,
+     1580,
+     82
+    ],
+    "tele": null
+   }
+  },
+  "fairing": {
+   "perf": {
+    "fps": 60,
+    "meanMs": 16.66,
+    "p95Ms": 19,
+    "p99Ms": 19.6,
+    "sceneUpdateMs": 0.1,
+    "drawCalls": 16,
+    "triangles": 289744,
+    "geometries": 64,
+    "textures": 4,
+    "heapMB": 82.8
+   },
+   "ui": {
+    "card": [
+     10,
+     646,
+     340,
+     150
+    ],
+    "top": [
+     10,
+     10,
+     1580,
+     49
+    ],
+    "bottom": [
+     10,
+     808,
+     1580,
+     82
+    ],
+    "tele": null
+   }
+  },
+  "seco1": {
+   "perf": {
+    "fps": 60,
+    "meanMs": 16.65,
+    "p95Ms": 18.4,
+    "p99Ms": 18.8,
+    "sceneUpdateMs": 0.11,
+    "drawCalls": 5,
+    "triangles": 286274,
+    "geometries": 65,
+    "textures": 5,
+    "heapMB": 72.9
+   },
+   "ui": {
+    "card": [
+     10,
+     666,
+     340,
+     130
+    ],
+    "top": [
+     10,
+     10,
+     1580,
+     49
+    ],
+    "bottom": [
+     10,
+     808,
+     1580,
+     82
+    ],
+    "tele": null
+   }
+  },
+  "sep": {
+   "perf": {
+    "fps": 60,
+    "meanMs": 16.66,
+    "p95Ms": 18.7,
+    "p99Ms": 19.1,
+    "sceneUpdateMs": 0.1,
+    "drawCalls": 1,
+    "triangles": 0,
+    "geometries": 65,
+    "textures": 6,
+    "heapMB": 83.7
+   },
+   "ui": {
+    "card": [
+     10,
+     666,
+     340,
+     130
+    ],
+    "top": [
+     10,
+     10,
+     1580,
+     49
+    ],
+    "bottom": [
+     10,
+     808,
+     1580,
+     82
+    ],
+    "tele": null
+   }
+  },
+  "cruise": {
+   "perf": {
+    "fps": 60,
+    "meanMs": 16.67,
+    "p95Ms": 18.8,
+    "p99Ms": 19.6,
+    "sceneUpdateMs": 0.11,
+    "drawCalls": 14,
+    "triangles": 3972,
+    "geometries": 71,
+    "textures": 7,
+    "heapMB": 71.6
+   },
+   "ui": {
+    "card": [
+     10,
+     70,
+     340,
+     150
+    ],
+    "top": [
+     10,
+     10,
+     1580,
+     49
+    ],
+    "bottom": [
+     10,
+     808,
+     1580,
+     82
+    ],
+    "tele": null
+   }
+  },
+  "approach": {
+   "perf": {
+    "fps": 60,
+    "meanMs": 16.67,
+    "p95Ms": 18.4,
+    "p99Ms": 18.9,
+    "sceneUpdateMs": 0.07,
+    "drawCalls": 7,
+    "triangles": 3170,
+    "geometries": 72,
+    "textures": 8,
+    "heapMB": 72.5
+   },
+   "ui": {
+    "card": [
+     10,
+     666,
+     340,
+     130
+    ],
+    "top": [
+     10,
+     10,
+     1580,
+     49
+    ],
+    "bottom": [
+     10,
+     808,
+     1580,
+     82
+    ],
+    "tele": null
+   }
+  },
+  "entry": {
+   "perf": {
+    "fps": 60,
+    "meanMs": 16.67,
+    "p95Ms": 18.6,
+    "p99Ms": 19.1,
+    "sceneUpdateMs": 0.1,
+    "drawCalls": 6,
+    "triangles": 270544,
+    "geometries": 77,
+    "textures": 8,
+    "heapMB": 78.3
+   },
+   "ui": {
+    "card": [
+     10,
+     627,
+     340,
+     169
+    ],
+    "top": [
+     10,
+     10,
+     1580,
+     49
+    ],
+    "bottom": [
+     10,
+     808,
+     1580,
+     82
+    ],
+    "tele": null
+   }
+  },
+  "chute": {
+   "perf": {
+    "fps": 60,
+    "meanMs": 16.68,
+    "p95Ms": 18.6,
+    "p99Ms": 19.5,
+    "sceneUpdateMs": 0.1,
+    "drawCalls": 16,
+    "triangles": 2476,
+    "geometries": 116,
+    "textures": 9,
+    "heapMB": 80.4
+   },
+   "ui": {
+    "card": [
+     10,
+     646,
+     340,
+     150
+    ],
+    "top": [
+     10,
+     10,
+     1580,
+     49
+    ],
+    "bottom": [
+     10,
+     808,
+     1580,
+     82
+    ],
+    "tele": [
+     10,
+     70,
+     214,
+     70
+    ]
+   }
+  },
+  "lander-sep": {
+   "perf": {
+    "fps": 60,
+    "meanMs": 16.67,
+    "p95Ms": 18.2,
+    "p99Ms": 18.9,
+    "sceneUpdateMs": 0.09,
+    "drawCalls": 18,
+    "triangles": 182492,
+    "geometries": 117,
+    "textures": 10,
+    "heapMB": 80.4
+   },
+   "ui": {
+    "card": [
+     10,
+     666,
+     340,
+     130
+    ],
+    "top": [
+     10,
+     10,
+     1580,
+     49
+    ],
+    "bottom": [
+     10,
+     808,
+     1580,
+     82
+    ],
+    "tele": null
+   }
+  },
+  "airbags": {
+   "perf": {
+    "fps": 60,
+    "meanMs": 16.67,
+    "p95Ms": 18.6,
+    "p99Ms": 19.4,
+    "sceneUpdateMs": 0.08,
+    "drawCalls": 45,
+    "triangles": 269244,
+    "geometries": 119,
+    "textures": 11,
+    "heapMB": 71.6
+   },
+   "ui": {
+    "card": [
+     10,
+     666,
+     340,
+     130
+    ],
+    "top": [
+     10,
+     10,
+     1580,
+     49
+    ],
+    "bottom": [
+     10,
+     808,
+     1580,
+     82
+    ],
+    "tele": [
+     10,
+     70,
+     199,
+     70
+    ]
+   }
+  },
+  "rad": {
+   "perf": {
+    "fps": 60,
+    "meanMs": 16.66,
+    "p95Ms": 18.5,
+    "p99Ms": 19.5,
+    "sceneUpdateMs": 0.07,
+    "drawCalls": 45,
+    "triangles": 269244,
+    "geometries": 119,
+    "textures": 11,
+    "heapMB": 76
+   },
+   "ui": {
+    "card": [
+     10,
+     666,
+     340,
+     130
+    ],
+    "top": [
+     10,
+     10,
+     1580,
+     49
+    ],
+    "bottom": [
+     10,
+     808,
+     1580,
+     82
+    ],
+    "tele": [
+     10,
+     70,
+     199,
+     70
+    ]
+   }
+  },
+  "impact": {
+   "perf": {
+    "fps": 60,
+    "meanMs": 16.68,
+    "p95Ms": 18.6,
+    "p99Ms": 18.9,
+    "sceneUpdateMs": 0.07,
+    "drawCalls": 33,
+    "triangles": 267140,
+    "geometries": 119,
+    "textures": 11,
+    "heapMB": 77
+   },
+   "ui": {
+    "card": [
+     1250,
+     70,
+     340,
+     109
+    ],
+    "top": [
+     10,
+     10,
+     1580,
+     49
+    ],
+    "bottom": [
+     10,
+     808,
+     1580,
+     82
+    ],
+    "tele": [
+     10,
+     70,
+     190,
+     70
+    ]
+   }
+  },
+  "rest": {
+   "perf": {
+    "fps": 60,
+    "meanMs": 16.65,
+    "p95Ms": 18.2,
+    "p99Ms": 19.2,
+    "sceneUpdateMs": 0.07,
+    "drawCalls": 33,
+    "triangles": 267140,
+    "geometries": 119,
+    "textures": 11,
+    "heapMB": 91
+   },
+   "ui": {
+    "card": [
+     1250,
+     70,
+     340,
+     109
+    ],
+    "top": [
+     10,
+     10,
+     1580,
+     49
+    ],
+    "bottom": [
+     10,
+     808,
+     1580,
+     82
+    ],
+    "tele": null
+   }
+  },
+  "petals": {
+   "perf": {
+    "fps": 60,
+    "meanMs": 16.67,
+    "p95Ms": 18.3,
+    "p99Ms": 18.8,
+    "sceneUpdateMs": 0.12,
+    "drawCalls": 18,
+    "triangles": 264937,
+    "geometries": 128,
+    "textures": 12,
+    "heapMB": 81.8
+   },
+   "ui": {
+    "card": [
+     1250,
+     687,
+     340,
+     109
+    ],
+    "top": [
+     10,
+     10,
+     1580,
+     49
+    ],
+    "bottom": [
+     10,
+     808,
+     1580,
+     82
+    ],
+    "tele": null
+   }
+  },
+  "egress": {
+   "perf": {
+    "fps": 60,
+    "meanMs": 16.66,
+    "p95Ms": 18.6,
+    "p99Ms": 19.6,
+    "sceneUpdateMs": 0.1,
+    "drawCalls": 18,
+    "triangles": 264937,
+    "geometries": 128,
+    "textures": 12,
+    "heapMB": 83.8
+   },
+   "ui": {
+    "card": [
+     10,
+     666,
+     340,
+     130
+    ],
+    "top": [
+     10,
+     10,
+     1580,
+     49
+    ],
+    "bottom": [
+     10,
+     808,
+     1580,
+     82
+    ],
+    "tele": null
+   }
+  },
+  "water": {
+   "perf": {
+    "fps": 60,
+    "meanMs": 16.67,
+    "p95Ms": 18.5,
+    "p99Ms": 18.9,
+    "sceneUpdateMs": 0.08,
+    "drawCalls": 4,
+    "triangles": 270146,
+    "geometries": 128,
+    "textures": 12,
+    "heapMB": 93.2
+   },
+   "ui": {
+    "card": [
+     10,
+     667,
+     340,
+     129
+    ],
+    "top": [
+     10,
+     10,
+     1580,
+     49
+    ],
+    "bottom": [
+     10,
+     808,
+     1580,
+     82
+    ],
+    "tele": null
+   }
+  },
+  "last-contact": {
+   "perf": {
+    "fps": 60.1,
+    "meanMs": 16.65,
+    "p95Ms": 18.1,
+    "p99Ms": 19.1,
+    "sceneUpdateMs": 0.07,
+    "drawCalls": 4,
+    "triangles": 270146,
+    "geometries": 128,
+    "textures": 12,
+    "heapMB": 81.2
+   },
+   "ui": {
+    "card": [
+     1250,
+     667,
+     340,
+     129
+    ],
+    "top": [
+     10,
+     10,
+     1580,
+     49
+    ],
+    "bottom": [
+     10,
+     808,
+     1580,
+     82
+    ],
+    "tele": null
+   }
+  }
+ },
+ "console": []
+}

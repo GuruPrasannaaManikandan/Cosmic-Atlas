@@ -1,0 +1,181 @@
+{
+ "site": "victoria-crater",
+ "viewport": [
+  1600,
+  900
+ ],
+ "checks": [
+  {
+   "check": "O1 the opening flight has its phases (departure, cruise, approach, entry, parachute and powered descent)",
+   "pass": true,
+   "detail": [
+    "depart",
+    "cruise",
+    "approach",
+    "entry",
+    "landing"
+   ]
+  },
+  {
+   "check": "T0 the flight hands over to the carrier's arrival on the measured terrain",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "T1 the arrival plays descent -> touchdown -> ramp -> deployment -> close-up -> exploration",
+   "pass": true,
+   "detail": [
+    "Arrival",
+    "descent",
+    "touchdown",
+    "door",
+    "deploy",
+    "ready",
+    "explore"
+   ]
+  },
+  {
+   "check": "G1 every wheel touches the rendered ground once THEIA is off the ramp and while driving (gap within +-3 cm)",
+   "pass": true,
+   "detail": {
+    "minGapM": -0.003,
+    "maxGapM": 0.003,
+    "driveSamples": 131,
+    "pitchMaxDeg": 3.9,
+    "rollMaxDeg": 4.4
+   }
+  },
+  {
+   "check": "G2 THEIA actually drove over the terrain (not a static pose)",
+   "pass": true,
+   "detail": {
+    "metres": 47.8
+   }
+  },
+  {
+   "check": "C1 the camera never goes under or into the terrain (clearance >= 0.5 m)",
+   "pass": true,
+   "detail": {
+    "minClearanceM": 1.73
+   }
+  },
+  {
+   "check": "C2 THEIA is in clear view (no terrain between camera and rover) after deployment and while driving (>= 97 % of samples)",
+   "pass": true,
+   "detail": {
+    "blocked": 0,
+    "samples": 194
+   }
+  },
+  {
+   "check": "V1 the close-up shows THEIA large on screen (>= 25 % of the height)",
+   "pass": true,
+   "detail": {
+    "readyMax": 0.6307755708694458
+   }
+  },
+  {
+   "check": "V2 THEIA stays clearly visible while exploring (>= 8 % of the screen height)",
+   "pass": true,
+   "detail": {
+    "min": 0.403
+   }
+  },
+  {
+   "check": "Z1 no console errors",
+   "pass": true,
+   "detail": []
+  }
+ ],
+ "phases": {
+  "Arrival": {
+   "n": 1,
+   "gapMin": -9.632110595703125e-05,
+   "gapMax": 0.0001277923583984375,
+   "camGroundMin": 61.32518005371094,
+   "sightFalse": 1,
+   "sightN": 1,
+   "screenMin": null,
+   "screenMax": null
+  },
+  "descent": {
+   "n": 54,
+   "gapMin": 0.812779426574707,
+   "gapMax": 294.69061279296875,
+   "camGroundMin": 5.9211626052856445,
+   "sightFalse": 0,
+   "sightN": 54,
+   "screenMin": null,
+   "screenMax": null
+  },
+  "touchdown": {
+   "n": 17,
+   "gapMin": 0.8104782104492188,
+   "gapMax": 0.8513107299804688,
+   "camGroundMin": 5.919529914855957,
+   "sightFalse": 0,
+   "sightN": 17,
+   "screenMin": null,
+   "screenMax": null
+  },
+  "door": {
+   "n": 13,
+   "gapMin": 0.8104782104492188,
+   "gapMax": 0.8513107299804688,
+   "camGroundMin": 4.662224769592285,
+   "sightFalse": 0,
+   "sightN": 13,
+   "screenMin": null,
+   "screenMax": null
+  },
+  "deploy": {
+   "n": 36,
+   "gapMin": -0.0021638870239257812,
+   "gapMax": 0.8543062210083008,
+   "camGroundMin": 2.57059383392334,
+   "sightFalse": 0,
+   "sightN": 36,
+   "screenMin": 0.16809788346290588,
+   "screenMax": 0.39295193552970886
+  },
+  "ready": {
+   "n": 20,
+   "gapMin": -9.632110595703125e-05,
+   "gapMax": 0.0001277923583984375,
+   "camGroundMin": 1.7321481704711914,
+   "sightFalse": 0,
+   "sightN": 20,
+   "screenMin": 0.36966472864151,
+   "screenMax": 0.6307755708694458
+  },
+  "explore": {
+   "n": 7,
+   "gapMin": -9.632110595703125e-05,
+   "gapMax": 0.0001277923583984375,
+   "camGroundMin": 3.025397300720215,
+   "sightFalse": 0,
+   "sightN": 7,
+   "screenMin": 0.4926337003707886,
+   "screenMax": 0.4926337003707886
+  }
+ },
+ "errors": [],
+ "flightPhases": [
+  "depart",
+  "cruise",
+  "approach",
+  "entry",
+  "landing"
+ ],
+ "drive": {
+  "gapMin": -0.0027332305908203125,
+  "gapMax": 0.0030641555786132812,
+  "sightFalse": 0,
+  "n": 131,
+  "camGroundMin": 2.806910514831543,
+  "screenMin": 0.4027087986469269,
+  "pitchMax": 3.9413607120513916,
+  "rollMax": 4.389787197113037,
+  "dist": 47.751885380814976
+ }
+}

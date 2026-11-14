@@ -29,18 +29,18 @@ describe('Travel Engine State Machine & Navigation', () => {
     expect(earthFraming.approachDistanceLy).toBeGreaterThanOrEqual(earthObj.viewDistanceLy)
     expect(earthFraming.targetDirection.length()).toBeCloseTo(1, 4)
 
-    // Star (Betelgeuse)
-    const betelgeuseObj = BY_ID['betelgeuse']
-    const betelgeuseFraming = computeIntelligentFraming(betelgeuseObj, [0, 0, 0])
-    expect(betelgeuseFraming.approachDistanceLy).toBeGreaterThan(0)
+    // Star (the Sun)
+    const sunObj = BY_ID['sun']
+    const sunFraming = computeIntelligentFraming(sunObj, [0, 0, 0])
+    expect(sunFraming.approachDistanceLy).toBeGreaterThan(0)
     // Elevation approach angle (y component) is positive
-    expect(betelgeuseFraming.targetDirection.y).toBeGreaterThan(0)
+    expect(sunFraming.targetDirection.y).toBeGreaterThan(0)
 
-    // Galaxy (Andromeda)
-    const andromedaObj = BY_ID['andromeda']
-    const andromedaFraming = computeIntelligentFraming(andromedaObj, [0, 0, 0])
-    expect(andromedaFraming.approachDistanceLy).toBeGreaterThan(30000)
-    expect(andromedaFraming.targetDirection.y).toBeGreaterThan(0.5) // 35°+ elevation above disk
+    // Galaxy (the Milky Way: the opening cinematic's context)
+    const mwObj = BY_ID['milky-way']
+    const mwFraming = computeIntelligentFraming(mwObj, [0, 0, 0])
+    expect(mwFraming.approachDistanceLy).toBeGreaterThan(30000)
+    expect(mwFraming.targetDirection.y).toBeGreaterThan(0.5) // 35°+ elevation above disk
   })
 
   it('initiates travel with proper state machine progression', () => {

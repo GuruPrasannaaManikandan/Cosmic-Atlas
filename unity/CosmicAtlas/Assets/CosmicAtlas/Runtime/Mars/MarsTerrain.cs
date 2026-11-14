@@ -17,6 +17,10 @@ namespace CosmicAtlas.Rendering.Mars
         ushort[] _q;
         const ushort NoData = 65535;
         public readonly List<GameObject> Chunks = new List<GameObject>();
+        /// <summary>each chunk's bounds in the site frame (the meshes are built in site coordinates), cached at Build</summary>
+        readonly List<Bounds> _chunkBounds = new List<Bounds>();
+        readonly List<LODGroup> _chunkLod = new List<LODGroup>();
+        readonly List<int> _forced = new List<int>();
         public int Triangles;
 
         public static MarsTerrain Load(TextAsset heights, TextAsset meta) => Load(heights.bytes, meta.text);
@@ -47,7 +51,7 @@ namespace CosmicAtlas.Rendering.Mars
                 foreach (var mf in g.GetComponentsInChildren<MeshFilter>()) if (mf.sharedMesh) Object.Destroy(mf.sharedMesh);
                 Object.Destroy(g);
             }
-            Chunks.Clear();
+            Chunks.Clear(); _chunkBounds.Clear(); _chunkLod.Clear(); _forced.Clear();
             Triangles = 0;
         }
 
@@ -55,14 +59,61 @@ namespace CosmicAtlas.Rendering.Mars
         public float Up(int c, int r) => UpMin + _q[r * Width + c] * Step;
         public Vector3 Pos(int c, int r) => new Vector3(East0 + c * SpacingE, Up(c, r), North0 - r * SpacingN);
 
-        /// <summary>Bilinear height at (east, north); NaN outside data.</summary>
+        /// <summary>the post stride of the surface actually drawn (LOD0 of the last Build); 1 until built</summary>
+        public int RenderStride { get; private set; } = 1;
+        /// <summary>declare the stride the mesh WILL be built at, before anything is placed on it (Build sets it again)</summary>
+        public void SetRenderStride(int s) => RenderStride = Mathf.Max(1, s);
+
+        /// <summary>
+        /// Height of the RENDERED surface at (east, north); NaN outside data. Everything that stands on the terrain (THEIA's
+        /// wheels, the carrier's footpads and ramp, the historical hardware, the rocks, the camera's ground clearance) uses
+        /// this, so it rests on the triangles that are drawn. It used to be a bilinear sample of the full 1 m grid while the
+        /// default profile draws 2 m posts (performance: 4 m): on rippled ground THEIA stood on crests the mesh had
+        /// averaged away (floating) or sank into troughs. Same grid (multiples of the stride) and the same diagonal
+        /// (b–c: tris a-b-c and b-d-c) as <see cref="BuildChunk"/>.
+        /// </summary>
         public float Sample(float east, float north)
+        {
+            int s = RenderStride;
+            float fc = (east - East0) / SpacingE / s, fr = (North0 - north) / SpacingN / s;
+            int i = Mathf.FloorToInt(fc), j = Mathf.FloorToInt(fr);
+            int c = i * s, r = j * s;
+            // the far edge of the grid when it is not a multiple of the stride: the finer grid there
+            if (c + s > Width - 1 || r + s > Height - 1) return SampleGrid(east, north);
+            if (!Valid(c, r) || !Valid(c + s, r) || !Valid(c, r + s) || !Valid(c + s, r + s)) return float.NaN;
+            float tc = fc - i, tr = fr - j;
+            float ha = Up(c, r), hb = Up(c + s, r), hc = Up(c, r + s), hd = Up(c + s, r + s);
+            return tc + tr <= 1f ? ha + (hb - ha) * tc + (hc - ha) * tr : hd + (hc - hd) * (1f - tc) + (hb - hd) * (1f - tr);
+        }
+
+        /// <summary>Bilinear height of the full-resolution DTM grid (data analysis; not the drawn surface)</summary>
+        public float SampleGrid(float east, float north)
         {
             float fc = (east - East0) / SpacingE, fr = (North0 - north) / SpacingN;
             int c = Mathf.FloorToInt(fc), r = Mathf.FloorToInt(fr);
             if (!Valid(c, r) || !Valid(c + 1, r) || !Valid(c, r + 1) || !Valid(c + 1, r + 1)) return float.NaN;
             float tc = fc - c, tr = fr - r;
             return Mathf.Lerp(Mathf.Lerp(Up(c, r), Up(c + 1, r), tc), Mathf.Lerp(Up(c, r + 1), Up(c + 1, r + 1), tc), tr);
+        }
+
+        /// <summary>
+        /// The chunks near a point always draw their full-detail mesh (LOD0), so the surface under THEIA, the carrier and
+        /// the hardware is the one <see cref="Sample"/> describes even in the 80 m establishing shot; elsewhere the LOD
+        /// group chooses by screen size as before.
+        /// </summary>
+        public void KeepDetailNear(Vector3 siteXZ, float radius)
+        {
+            for (int k = 0; k < _chunkBounds.Count; k++)
+            {
+                var lg = _chunkLod[k];
+                if (!lg) continue;
+                var b = _chunkBounds[k];
+                float dx = Mathf.Max(0, Mathf.Abs(siteXZ.x - b.center.x) - b.extents.x), dz = Mathf.Max(0, Mathf.Abs(siteXZ.z - b.center.z) - b.extents.z);
+                int want = dx * dx + dz * dz < radius * radius ? 0 : -1;
+                if (_forced[k] == want) continue;
+                _forced[k] = want;
+                lg.ForceLOD(want);
+            }
         }
 
         Vector3 Normal(int c, int r)
@@ -77,6 +128,7 @@ namespace CosmicAtlas.Rendering.Mars
         public void Build(Transform parent, Material mat, int baseStride, bool castShadows, int chunkCells = 128)
         {
             Destroy(); // also frees the previous profile's meshes (they used to leak on every profile switch)
+            RenderStride = Mathf.Max(1, baseStride); // Sample() now describes this surface
             for (int r0 = 0; r0 < Height - 1; r0 += chunkCells)
                 for (int c0 = 0; c0 < Width - 1; c0 += chunkCells)
                 {
@@ -105,6 +157,8 @@ namespace CosmicAtlas.Rendering.Mars
                     group.SetLODs(lods.ToArray());
                     group.RecalculateBounds();
                     Chunks.Add(go);
+                    _chunkBounds.Add(lods[0].renderers[0].GetComponent<MeshFilter>().sharedMesh.bounds);
+                    _chunkLod.Add(group); _forced.Add(-1);
                 }
         }
 

@@ -50,7 +50,7 @@ export const MOON_MISSIONS: Mission[] = [
     nasaMission: true,
     classes: ['crewed-landing'],
     target: 'moon',
-    launch: v('1969-07-16T13:32:00Z', ['nssdca-a11-csm', LAND, 'nasa-apollo11'], 'Saturn V SA-504 from pad 39A, Kennedy Space Center'),
+    launch: v('1969-07-16T13:32:00Z', ['nssdca-a11-csm', LAND, 'nasa-apollo11', 'nasa-sp4029'], 'Saturn V SA-506 (NASA SP-4029; NSSDCA\'s alternate names) from pad 39A, Kennedy Space Center — NSSDCA\'s narrative text says SA-504, which is an error'),
     landing: v('1969-07-20T20:17:40Z', ['nssdca-a11-lm', LAND]),
     end: v('1969-07-24T16:50:35Z', ['nssdca-a11-csm', 'nasa-apollo11'], 'splashdown in the Pacific Ocean; recovery ship USS Hornet'),
     status: v('completed', ['nasa-apollo11']),
@@ -59,7 +59,7 @@ export const MOON_MISSIONS: Mission[] = [
     summary:
       'First crewed lunar landing. Neil Armstrong (Commander) and Edwin "Buzz" Aldrin (Lunar Module Pilot) landed the Lunar Module in the Sea of Tranquility while Michael Collins (Command Module Pilot) stayed in lunar orbit. They collected 21.55 kg of rock and soil and left the descent stage, the EASEP seismic station and a laser retroreflector behind.',
     milestones: [
-      { date: '1969-07-16T13:32:00Z', title: 'Launch', description: 'Saturn V SA-504 lifted off from pad 39A at Kennedy Space Center.', sources: ['nssdca-a11-csm'], kind: 'launch' },
+      { date: '1969-07-16T13:32:00Z', title: 'Launch', description: 'Saturn V SA-506 lifted off from pad 39A at Kennedy Space Center.', sources: ['nssdca-a11-csm', 'nasa-sp4029'], kind: 'launch' },
       { date: '1969-07-20T20:17:40Z', title: 'Landing at Tranquility Base', description: 'The Lunar Module landed in Mare Tranquilitatis: "Houston, Tranquility Base here — the Eagle has landed."', sources: ['nssdca-a11-lm', 'nssdca-a11-csm'], kind: 'landing' },
       { date: '1969-07-21T02:56:15Z', title: 'First step on the Moon', description: 'Neil Armstrong stepped onto the lunar surface; Buzz Aldrin followed 19 minutes later.', sources: ['nssdca-a11-csm'], kind: 'surface-op' },
       { date: '1969-07-21T04:40:39Z', title: 'Seismometer switched on', description: 'The EASEP passive seismic station was turned on.', sources: ['nssdca-a11-lm'], kind: 'surface-op' },

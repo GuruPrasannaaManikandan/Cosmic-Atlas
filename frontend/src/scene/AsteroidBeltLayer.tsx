@@ -1,26 +1,49 @@
+/**
+ * The main asteroid belt in the orbital scene: ~10,300 real main-belt asteroids (JPL SBDB, H < 13.5) between Mars's
+ * and Jupiter's orbits, each on its own Keplerian orbit for the simulation date (scene/asteroidBelt.ts).
+ *
+ * Placement follows the planets' orbit-line convention exactly: a group at the Sun's camera-relative position, scaled
+ * by the scene's adaptive scale, rotated from the ecliptic frame (the planets' elements' frame) into the scene, holding
+ * true-scale geometry (here: positions in AU). Nothing is placed in hand-made world coordinates.
+ *
+ * Former implementation (replaced): orbits were solved per vertex on the GPU through a custom uniform matrix, and the
+ * fragment shader cut round dots with `discard` plus `smoothstep(0.25, 0.10, d²)` — reversed edges, which GLSL leaves
+ * UNDEFINED. On Chrome / ANGLE / Direct3D 11 the belt then drew only from some camera angles (nothing from above the
+ * ecliptic), and from the default overview its minimum-1-px, constant-alpha points saturated into a solid disc around
+ * the Sun that also covered Mars's orbit (a few eccentric, highly inclined objects beyond the main belt were included).
+ */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useStore } from '../store/store'
 import { nav } from '../store/nav'
-import { SUN_POS, toThree, sub, len, eclipticToGalactic } from '../astro/coords'
-import { KM_PER_AU } from '../astro/kepler'
+import { SUN_POS, LY_PER_AU, toThree, sub, len, eclipticToGalactic } from '../astro/coords'
 import { jdTdbFromUtcMs } from '../astro/time'
-import { eventState } from '../events/eventState'
-
-const KM_TO_LY = 1 / 9.4607304725808e12
-const D2R = Math.PI / 180
+import { isMainBelt, prepareOrbits, positionsAU, hash01, type AsteroidRow, type BeltOrbits } from './asteroidBelt'
 
 interface AsteroidPayload {
   epochJdTdb: number
-  rows: [number, number, number, number, number, number, number, number][]
+  rows: AsteroidRow[]
 }
 
+/** ecliptic J2000 axes → three.js scene axes (pure rotation; the same transform the planets use) */
+function eclipticToSceneQuaternion(): THREE.Quaternion {
+  const x = toThree(eclipticToGalactic([1, 0, 0])), y = toThree(eclipticToGalactic([0, 1, 0])), z = toThree(eclipticToGalactic([0, 0, 1]))
+  const m = new THREE.Matrix4().makeBasis(new THREE.Vector3(...x), new THREE.Vector3(...y), new THREE.Vector3(...z))
+  return new THREE.Quaternion().setFromRotationMatrix(m)
+}
+
+/** re-propagate the orbits when the simulation clock has moved this far (days); positions change ~0.25°/day */
+const REPROPAGATE_DAYS = 0.5
+/** visible within this distance of the Sun (ly, ~2,200 AU) — the same range as the planetary orbit lines */
+const VISIBLE_LY = 0.035
+
 export function AsteroidBeltLayer() {
-  const pointsRef = useRef<THREE.Points>(null)
+  const groupRef = useRef<THREE.Group>(null)
   const matRef = useRef<THREE.ShaderMaterial>(null)
   const showOrbits = useStore((s) => s.showOrbits)
   const [data, setData] = useState<AsteroidPayload | null>(null)
+  const lastJd = useRef<number | null>(null)
 
   useEffect(() => {
     let active = true
@@ -40,209 +63,128 @@ export function AsteroidBeltLayer() {
     }
   }, [])
 
-  const matrixUniform = useMemo(() => {
-    const c0 = toThree(eclipticToGalactic([1, 0, 0]))
-    const c1 = toThree(eclipticToGalactic([0, 1, 0]))
-    const c2 = toThree(eclipticToGalactic([0, 0, 1]))
-    return new THREE.Matrix3().set(
-      c0[0] * KM_TO_LY, c1[0] * KM_TO_LY, c2[0] * KM_TO_LY,
-      c0[1] * KM_TO_LY, c1[1] * KM_TO_LY, c2[1] * KM_TO_LY,
-      c0[2] * KM_TO_LY, c1[2] * KM_TO_LY, c2[2] * KM_TO_LY
-    )
-  }, [])
+  const quat = useMemo(eclipticToSceneQuaternion, [])
+  // ONE uniforms object for the material's lifetime: an inline object literal is replaced on every React re-render,
+  // and the per-frame writes below would then go to an object the GPU no longer reads
+  const uniforms = useMemo(() => ({ uAuPerUnit: { value: 1 }, uAlpha: { value: 1 } }), [])
 
-  const geometry = useMemo(() => {
+  const built = useMemo(() => {
     if (!data || !data.rows.length) return null
-    const N = data.rows.length
+    const rows = data.rows.filter(isMainBelt)
+    const orbits: BeltOrbits = prepareOrbits(rows, data.epochJdTdb)
+    const N = rows.length
     const geo = new THREE.BufferGeometry()
-
     const pos = new Float32Array(N * 3)
-    const elem1 = new Float32Array(N * 4) // [a_km, e, i_rad, node_rad]
-    const elem2 = new Float32Array(N * 4) // [argp_rad, M0_rad, n_rad_per_day, epochJd]
     const colors = new Float32Array(N * 3)
     const sizes = new Float32Array(N)
-
-    const epochJd = data.epochJdTdb
-
     for (let k = 0; k < N; k++) {
-      const row = data.rows[k]
-      // row: [number, a_au, e, i_deg, node_deg, argperi_deg, M_deg, H]
-      const aAu = row[1]
-      const e = row[2]
-      const iDeg = row[3]
-      const nodeDeg = row[4]
-      const argpDeg = row[5]
-      const M0Deg = row[6]
-      const H = row[7]
-
-      const aKm = aAu * KM_PER_AU
-      const iRad = iDeg * D2R
-      const nodeRad = nodeDeg * D2R
-      const argpRad = argpDeg * D2R
-      const M0Rad = M0Deg * D2R
-
-      // Mean motion n = 2pi / P(days)
-      const periodDays = 365.2568983 * Math.pow(aAu, 1.5)
-      const nRadPerDay = (2 * Math.PI) / periodDays
-
-      elem1[k * 4 + 0] = aKm
-      elem1[k * 4 + 1] = e
-      elem1[k * 4 + 2] = iRad
-      elem1[k * 4 + 3] = nodeRad
-
-      elem2[k * 4 + 0] = argpRad
-      elem2[k * 4 + 1] = M0Rad
-      elem2[k * 4 + 2] = nRadPerDay
-      elem2[k * 4 + 3] = epochJd
-
-      // Spectral type classification by semi-major axis (S-type inner, C-type outer)
-      // S-type: ~0.82, 0.74, 0.65 (warm tan/stony)
-      // C-type: ~0.45, 0.43, 0.42 (carbonaceous dark grey)
-      const t = Math.max(0, Math.min(1, (aAu - 2.5) / (2.8 - 2.5)))
-      const r = THREE.MathUtils.lerp(0.82, 0.45, t)
-      const g = THREE.MathUtils.lerp(0.74, 0.43, t)
-      const b = THREE.MathUtils.lerp(0.65, 0.42, t)
-
-      colors[k * 3 + 0] = r
-      colors[k * 3 + 1] = g
-      colors[k * 3 + 2] = b
-
-      // Apparent visual point size from absolute magnitude H
-      sizes[k] = Math.max(1.4, Math.min(3.8, (14.0 - H) * 0.42 + 1.6))
+      const [num, a, , , , , , H] = rows[k]
+      // composition trend across the belt: stony S-types dominate inside ~2.5 AU, dark carbonaceous C-types outside
+      // ~2.8 AU; plus a per-asteroid variation in tone and brightness so it reads as many separate bodies
+      const t = THREE.MathUtils.clamp((a - 2.4) / 0.6, 0, 1)
+      const tone = 0.82 + 0.36 * hash01(num) // ±18 % brightness
+      const warm = (hash01(num * 7 + 3) - 0.5) * 0.08 // slight hue shift
+      colors[k * 3] = THREE.MathUtils.lerp(0.78, 0.5, t) * tone + warm
+      colors[k * 3 + 1] = THREE.MathUtils.lerp(0.7, 0.48, t) * tone
+      colors[k * 3 + 2] = THREE.MathUtils.lerp(0.6, 0.47, t) * tone - warm
+      // brighter (lower absolute magnitude H) = larger body = slightly larger dot; H 3–13.5 in this sample
+      sizes[k] = THREE.MathUtils.clamp(0.75 + (13.5 - H) * 0.16, 0.75, 2.4)
     }
-
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
-    geo.setAttribute('aElem1', new THREE.BufferAttribute(elem1, 4))
-    geo.setAttribute('aElem2', new THREE.BufferAttribute(elem2, 4))
+    const posAttr = new THREE.BufferAttribute(pos, 3)
+    posAttr.setUsage(THREE.DynamicDrawUsage)
+    geo.setAttribute('position', posAttr)
     geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3))
     geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1))
-
-    return geo
+    // the group is placed every frame; the bounding sphere (AU) only has to contain the belt
+    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 5)
+    return { geo, orbits, pos }
   }, [data])
 
   useFrame(() => {
-    const pts = pointsRef.current
-    const mat = matRef.current
-    if (!pts || !mat) return
-
-    if (eventState.activeId) {
-      pts.visible = false
-      return
-    }
+    const g = groupRef.current
+    if (!g || !matRef.current || !built) return
 
     const rel = sub(SUN_POS, nav.pos)
     const dSun = len(rel)
-    // Visible within ~0.035 ly (~2200 AU) of the Sun
-    const inRange = dSun < 0.035
-    pts.visible = showOrbits && inRange
-    if (!pts.visible) return
+    g.visible = showOrbits && dSun < VISIBLE_LY
+    if (!g.visible) return
 
+    // propagate the real orbits to the simulation date (only when it has moved: playing time, date picker, replays)
+    const jd = jdTdbFromUtcMs(useStore.getState().simMs)
+    if (lastJd.current === null || Math.abs(jd - lastJd.current) > REPROPAGATE_DAYS) {
+      positionsAU(built.orbits, jd, built.pos)
+      ;(built.geo.attributes.position as THREE.BufferAttribute).needsUpdate = true
+      lastJd.current = jd
+    }
+
+    // same placement as the planets' orbit lines: camera-relative Sun position / S, true-scale contents
     const S = nav.scale
     const t3 = toThree(rel)
-    const sunPosThree = new THREE.Vector3(t3[0] / S, t3[1] / S, t3[2] / S)
+    g.position.set(t3[0] / S, t3[1] / S, t3[2] / S)
+    g.quaternion.copy(quat)
+    g.scale.setScalar(LY_PER_AU / S) // 1 AU of the geometry = LY_PER_AU light-years
 
-    const st = useStore.getState()
-    const jd = jdTdbFromUtcMs(st.simMs)
-    const baseAlpha = THREE.MathUtils.clamp((0.035 - dSun) / 0.015, 0.0, 0.55)
-    const closeDamp = nav.nearestSurface < 0.0001 ? THREE.MathUtils.clamp(nav.nearestSurface / 0.0001, 0.15, 1.0) : 1.0
-    const alpha = baseAlpha * closeDamp
-
-    mat.uniforms.uSunPosThree.value.copy(sunPosThree)
-    mat.uniforms.uScale.value = 1 / S
-    mat.uniforms.uJd.value = jd
-    mat.uniforms.uAlpha.value = alpha
+    // AU per scene unit, so the shader can size and fade dots by their TRUE distance from the camera
+    uniforms.uAuPerUnit.value = S / LY_PER_AU
+    // fade in as the Solar System is approached; soften when the camera is right at a planet
+    const approach = THREE.MathUtils.clamp((VISIBLE_LY - dSun) / 0.015, 0, 1)
+    const atPlanet = nav.nearestSurface < 1e-4 ? THREE.MathUtils.clamp(nav.nearestSurface / 1e-4, 0.25, 1) : 1
+    uniforms.uAlpha.value = approach * atPlanet
   })
 
-  if (!geometry) return null
+  if (!built) return null
 
   return (
-    <points ref={pointsRef} geometry={geometry} frustumCulled={false} raycast={() => null} name="asteroid-belt">
-      <shaderMaterial
-        ref={matRef}
-        transparent
-        depthWrite={false}
-        uniforms={{
-          uSunPosThree: { value: new THREE.Vector3() },
-          uMat: { value: matrixUniform },
-          uScale: { value: 1.0 },
-          uJd: { value: 2461200.5 },
-          uAlpha: { value: 0.55 },
-        }}
-        vertexShader={`
-          #include <common>
-          #include <logdepthbuf_pars_vertex>
-
-          attribute vec4 aElem1; // a_km, e, i_rad, node_rad
-          attribute vec4 aElem2; // argp_rad, M0_rad, n_rad_per_day, epochJd
-          attribute float aSize;
-          attribute vec3 aColor;
-
-          uniform vec3 uSunPosThree;
-          uniform mat3 uMat;
-          uniform float uScale;
-          uniform float uJd;
-
-          varying vec3 vColor;
-
-          void main() {
-            vColor = aColor;
-            float a_km = aElem1.x;
-            float e = aElem1.y;
-            float i_rad = aElem1.z;
-            float node_rad = aElem1.w;
-
-            float argp_rad = aElem2.x;
-            float M0_rad = aElem2.y;
-            float n_rad_per_day = aElem2.z;
-            float epochJd = aElem2.w;
-
-            float dt = uJd - epochJd;
-            float M = mod(M0_rad + n_rad_per_day * dt, 6.283185307179586);
-
-            // 4 Newton-Raphson iterations for Kepler's equation
-            float E = M;
-            for (int k = 0; k < 4; k++) {
-              E = E - (E - e * sin(E) - M) / (1.0 - e * cos(E));
+    <group ref={groupRef} name="asteroid-belt-frame">
+      <points geometry={built.geo} frustumCulled={false} raycast={() => null} name="asteroid-belt" renderOrder={-1}>
+        <shaderMaterial
+          ref={matRef}
+          transparent
+          depthWrite={false}
+          uniforms={uniforms}
+          vertexShader={`
+            #include <common>
+            #include <logdepthbuf_pars_vertex>
+            attribute vec3 aColor;
+            attribute float aSize;
+            uniform float uAuPerUnit;
+            varying vec3 vColor;
+            varying float vCover;
+            varying float vPx;
+            void main() {
+              vec4 mv = modelViewMatrix * vec4(position, 1.0);
+              gl_Position = projectionMatrix * mv;
+              // apparent size from the true camera distance: ~2 px at 6 AU, sub-pixel beyond ~20 AU
+              float dAu = max(length(mv.xyz) * uAuPerUnit, 0.05);
+              float px = aSize * clamp(6.0 / dAu, 0.12, 2.2);
+              gl_PointSize = max(px, 1.0);
+              vPx = gl_PointSize;
+              // a dot smaller than a pixel is drawn as one pixel with its coverage as opacity, with a floor so the far
+              // belt still reads as a fine grain (and not as a saturated disc: 10,000 full-opacity pixels)
+              // (the floor drops from 0.22 within ~15 AU to 0.06 beyond ~45 AU, where the whole belt is a few dozen pixels wide)
+              vCover = clamp(px * px, mix(0.22, 0.06, smoothstep(15.0, 45.0, dAu)), 1.0);
+              vColor = aColor;
+              #include <logdepthbuf_vertex>
             }
-
-            float x0 = a_km * (cos(E) - e);
-            float y0 = a_km * sqrt(max(0.0, 1.0 - e * e)) * sin(E);
-
-            float cw = cos(argp_rad), sw = sin(argp_rad);
-            float cn = cos(node_rad), sn = sin(node_rad);
-            float ci = cos(i_rad);
-
-            vec3 rEcl;
-            rEcl.x = (cw * cn - sw * sn * ci) * x0 + (-sw * cn - cw * sn * ci) * y0;
-            rEcl.y = (cw * sn + sw * cn * ci) * x0 + (-sw * sn + cw * cn * ci) * y0;
-            rEcl.z = (sw * sin(i_rad)) * x0 + (cw * sin(i_rad)) * y0;
-
-            vec3 posThree = uSunPosThree + (uMat * rEcl) * uScale;
-            vec4 mvPos = modelViewMatrix * vec4(posThree, 1.0);
-            gl_Position = projectionMatrix * mvPos;
-            float dCam = length(posThree);
-            gl_PointSize = clamp(aSize * (150.0 / max(dCam, 40.0)), 1.0, 2.8);
-
-            #include <logdepthbuf_vertex>
-          }
-        `}
-        fragmentShader={`
-          #include <common>
-          #include <logdepthbuf_pars_fragment>
-
-          uniform float uAlpha;
-          varying vec3 vColor;
-
-          void main() {
-            #include <logdepthbuf_fragment>
-            vec2 coord = gl_PointCoord - vec2(0.5);
-            float distSq = dot(coord, coord);
-            if (distSq > 0.25) discard;
-            float edge = smoothstep(0.25, 0.10, distSq);
-            gl_FragColor = vec4(vColor * 1.05, uAlpha * edge * 0.75);
-          }
-        `}
-      />
-    </points>
+          `}
+          fragmentShader={`
+            #include <common>
+            #include <logdepthbuf_pars_fragment>
+            uniform float uAlpha;
+            varying vec3 vColor;
+            varying float vCover;
+            varying float vPx;
+            void main() {
+              #include <logdepthbuf_fragment>
+              // round, soft dots only where a dot spans several pixels: for 1-px points gl_PointCoord is not reliably the
+              // pixel centre on every GPU path (on ANGLE / D3D11 it is not), so a mask there would erase them
+              vec2 c = gl_PointCoord - vec2(0.5);
+              float disc = vPx < 1.75 ? 1.0 : 1.0 - smoothstep(0.12, 0.25, dot(c, c)); // edge0 < edge1, no discard
+              gl_FragColor = vec4(vColor, uAlpha * vCover * disc * 0.85);
+            }
+          `}
+        />
+      </points>
+    </group>
   )
 }

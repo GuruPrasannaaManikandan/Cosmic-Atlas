@@ -16,7 +16,7 @@
   {
    "check": "E2 site picker: Tranquility Base explorable, other Apollo sites catalogued, Chandrayaan-3 labelled non-NASA",
    "pass": true,
-   "detail": "CHOOSE A LANDING SITE\nExplore the Moon\n\u2715\nTranquility Base \u2014 Apollo 11\n0.67416\u00b0N, 23.47314\u00b0E \u00b7 3 historical objects at their LRO-measured positions\nDescend \u25be\nOceanus Procellarum \u2014 Apollo 12\n3.01280\u00b0S, "
+   "detail": "CHOOSE A LANDING SITE\nExplore the Moon\n\u2715\nCREWED LANDING SITE\nAVAILABLE\nTranquility Base \u2014 Apollo 11\n0.6742\u00b0N, 23.4731\u00b0E\n3 historical objects at their LRO-measured positions \u00b7 LROC terrain\nDescend \u2192\nCR"
   },
   {
    "check": "E3 descent: surface canvas renders, orbital UI hidden",
@@ -53,7 +53,7 @@
    "check": "A3 W walks toward where the camera looks, then stops (no drift)",
    "pass": true,
    "detail": {
-    "along": 2.7,
+    "along": 2.71,
     "across": -0.0
    }
   },
@@ -103,7 +103,7 @@
    ]
   },
   {
-   "check": "D2 next to the retroreflector: E-to-inspect prompt; newly found hardware gets a DISCOVERED banner",
+   "check": "D2 next to the retroreflector: E-to-inspect action; newly found hardware gets a discovery card",
    "pass": true,
    "detail": {
     "banner": "a11-easep-pse",
@@ -113,13 +113,13 @@
      "a11-lrrr",
      "a11-easep-pse"
     ],
-    "prompt": "E\nInspect Laser Ranging Retroreflector\nInspect"
+    "prompt": "E\nInspect Laser Ranging Retroreflector\nA panel of special glass cubes. Scientists on Earth bounce laser light off it to measure the distance to the Moon.\nInspect"
    }
   },
   {
    "check": "D3 E opens the record of the right object (Apollo 11 LRRR)",
    "pass": true,
-   "detail": "NASA HARDWARE\nLaser Ranging Retroreflector\n\nApollo 11 \u00b7 retroreflector\n\n\u25be\n\u2715\nInspect\nStory\nSpecifications\nTimeline\nScienc"
+   "detail": "NASA HARDWARE\nLaser Ranging Retroreflector\n\nApollo 11 \u00b7 retroreflector\n\n\u25be\n\u2715\n\nA panel of special glass cubes. Scientists "
   },
   {
    "check": "D4 inspecting a component focuses it",
@@ -134,7 +134,7 @@
   {
    "check": "D5 specifications show the sourced LRO position and verification badges",
    "pass": true,
-   "detail": "NASA HARDWARE\nLaser Ranging Retroreflector\n\nApollo 11 \u00b7 retroreflector\n\n\u25be\n\u2715\nInspect\nStory\nSpecifications\nTimeline\nScience\nBuilt by\nNASA (PI: C. O. Alley, Univer"
+   "detail": "NASA HARDWARE\nLaser Ranging Retroreflector\n\nApollo 11 \u00b7 retroreflector\n\n\u25be\n\u2715\n\nA panel of special glass cubes. Scientists on Earth bounce laser light off it to me"
   },
   {
    "check": "D6 story tab: short story from the catalogue with a full scientific version",
@@ -175,7 +175,7 @@
    "check": "P1 surface frame rate (headless Chrome, balanced quality)",
    "pass": true,
    "detail": {
-    "fps": 60.2
+    "fps": 59.5
    }
   },
   {
@@ -204,10 +204,12 @@
    "detail": ""
   },
   {
-   "check": "R3 Return to orbit restores the view and selection next to the Moon",
+   "check": "R3 Return to orbit lifts off, flies the return and ends back in the orbital view (surface closed)",
    "pass": true,
    "detail": {
-    "posDeltaLy": 0.0
+    "follow": "earth",
+    "sel": "earth",
+    "posDeltaLy": 3.978643522950885e-08
    }
   },
   {
@@ -227,7 +229,7 @@
  ],
  "errors": [],
  "metrics": {
-  "surfaceFps": 60.2
+  "surfaceFps": 59.5
  },
- "browser": "chrome 157.0.8103.39"
+ "browser": "chrome 157.0.8103.52"
 }

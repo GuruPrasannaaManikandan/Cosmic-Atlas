@@ -1,25 +1,18 @@
-import { Component, ReactNode, Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
+import { Component, ReactNode, Suspense, lazy, useEffect, useState } from 'react'
 import { CosmicCanvas } from '../scene/Scene'
 import { ExploreSurfaceButton, SitePickerHost } from '../surface/ExploreSurface'
 import { UNITY_SITE_BY_ID } from '../surface/sites'
-import { ExpeditionOverlay, ExpeditionLaunchers } from '../expedition/ExpeditionOverlay'
+import { ExpeditionOverlay } from '../expedition/ExpeditionOverlay'
+import { MissionControlHost } from '../missionControl/MissionControl'
+import { PresentReturn } from '../relive/PresentReturn'
+import { missionControl } from '../missionControl/missionState'
 import { useExpedition, expedition } from '../expedition/expedition'
 import { Labels } from './Labels'
 import { useStore } from '../store/store'
-import { CosmicObject, searchObjects, registerObject } from '../data/catalog'
 import { nav, interrupt } from '../store/nav'
 import { sub, len, SUN_POS } from '../astro/coords'
-import { api, SimbadResult } from './api'
 import { labelState } from '../scene/labelState'
-import { Browser, Info, TimeBar, StatusBar, Diagnostics, TourCard, CAT_ICON } from './Shell'
-import { startEvent, eventState, subscribeEventState } from '../events/eventState'
-import {
-  checkFirstTimeUser,
-  openWelcomeModal,
-  startTutorial,
-  tutorialState,
-  subscribeTutorialState,
-} from '../tutorial/tutorialState'
+import { Browser, Info, TimeBar, StatusBar, Diagnostics, TourCard } from './Shell'
 import { ScaleBreadcrumbs } from './ScaleBreadcrumbs'
 import { TravelProgressHUD } from '../travel/TravelProgressHUD'
 import { subscribeTravelEngine, travelEngineState, travelSettings } from '../travel/travelEngine'
@@ -28,17 +21,15 @@ import { ModuleBoundary, ModuleLoader } from './ModuleBoundary'
 import { TopNav } from './TopNav'
 import { installInput } from '../input/appInput'
 import { useRelive } from '../relive/player'
+import { Search } from './Search'
+import { Home, exploreSolarSystem } from './Home'
+import { Opening } from '../opening/Opening'
+import { useOpening, startOpening, finishOpening } from '../opening/openingState'
 
 // Lazy-loaded heavy modules for production bundle optimization and code-splitting
-const DataPanel = lazy(() => import('./DataPanel').then((m) => ({ default: m.DataPanel })))
 const TravelHUD = lazy(() => import('../travel/TravelHUD').then((m) => ({ default: m.TravelHUD })))
 const CockpitOverlay = lazy(() => import('../travel/CockpitOverlay').then((m) => ({ default: m.CockpitOverlay })))
 const NavMapModal = lazy(() => import('../travel/NavMapModal').then((m) => ({ default: m.NavMapModal })))
-const CosmicEventsModal = lazy(() => import('../events/CosmicEventsModal').then((m) => ({ default: m.CosmicEventsModal })))
-const EventPlayerHUD = lazy(() => import('../events/EventPlayerHUD').then((m) => ({ default: m.EventPlayerHUD })))
-const WelcomeModal = lazy(() => import('../tutorial/WelcomeModal').then((m) => ({ default: m.WelcomeModal })))
-const TutorialOverlay = lazy(() => import('../tutorial/TutorialOverlay').then((m) => ({ default: m.TutorialOverlay })))
-const AcademyCompleteModal = lazy(() => import('../tutorial/AcademyCompleteModal').then((m) => ({ default: m.AcademyCompleteModal })))
 const HelpModal = lazy(() => import('./HelpModal').then((m) => ({ default: m.HelpModal })))
 const AboutModal = lazy(() => import('./AboutModal').then((m) => ({ default: m.AboutModal })))
 const SurfaceExperience = lazy(() => import('../surface/SurfaceExperience'))
@@ -80,191 +71,6 @@ function webglOk(): boolean {
   }
 }
 
-interface SearchProps {
-  hasActiveModal?: boolean
-}
-
-function Search({ hasActiveModal = false }: SearchProps) {
-  const [q, setQ] = useState('')
-  const [live, setLive] = useState<{ state: 'idle' | 'busy' | 'err'; msg?: string }>({ state: 'idle' })
-  const [open, setOpen] = useState(false)
-  const [activeIndex, setActiveIndex] = useState(0)
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  const results = useMemo(() => searchObjects(q).slice(0, 8), [q])
-  const travel = useStore((s) => s.travel)
-  const bump = () => useStore.setState((s) => ({ objectsVersion: s.objectsVersion + 1 }))
-
-  // When a modal becomes active, dismiss search dropdown and blur input to prevent layer conflicts
-  useEffect(() => {
-    if (hasActiveModal) {
-      setOpen(false)
-      inputRef.current?.blur()
-    }
-  }, [hasActiveModal])
-
-  // Global keyboard shortcut '/' or 'Ctrl+K' (suppressed when any modal is open)
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (hasActiveModal) return
-      const tag = (e.target as HTMLElement)?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
-      if (e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key === 'k')) {
-        e.preventDefault()
-        inputRef.current?.focus()
-        setOpen(true)
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [hasActiveModal])
-
-  const liveSearch = async () => {
-    setLive({ state: 'busy' })
-    const r = await api.simbad(q)
-    if (!r.ok || !r.data) {
-      setLive({ state: 'err', msg: r.error })
-      return
-    }
-    const d: SimbadResult = r.data
-    if (d.distance_ly == null) {
-      setLive({
-        state: 'err',
-        msg: `${d.main_id} found in SIMBAD (RA ${d.ra_deg.toFixed(3)}°, Dec ${d.dec_deg.toFixed(3)}°) but lacks a usable distance (parallax/redshift). Unlocated sky-only coordinates are not plotted in 3D to maintain physical accuracy.`,
-      })
-      return
-    }
-    const id = 'live-' + d.main_id.replace(/[^a-z0-9]/gi, '').toLowerCase()
-    const gal = d.z != null && d.z > 0.0005
-    const added = registerObject({
-      id,
-      name: d.main_id,
-      aliases: d.aliases.slice(0, 8),
-      category: gal ? 'galaxy' : 'star',
-      visual: gal ? 'galaxy' : 'star',
-      position: { kind: 'equatorial', raDeg: d.ra_deg, decDeg: d.dec_deg, distanceLy: d.distance_ly },
-      parents: [],
-      memberOf: [],
-      nearby: [],
-      extentLy: gal ? Math.max(d.distance_ly * 0.0002, 5e4) : undefined,
-      distance: { valueLy: d.distance_ly, basis: d.distance_basis ?? 'SIMBAD' },
-      color: '#ffe14d',
-      provenance: 'live-catalogue',
-      confidence: 'medium',
-      source: { catalogue: `SIMBAD TAP (live, retrieved ${d.retrieved})`, identifier: d.main_id },
-      info: `Live astronomical record from CDS SIMBAD. Object classification: ${d.otype ?? 'unknown'}. Distance derived: ${d.distance_basis}.`,
-      props: {
-        'Object type (SIMBAD)': d.otype ?? 'n/a',
-        Parallax: d.plx_mas != null ? `${d.plx_mas} mas` : 'n/a',
-        Redshift: d.z != null ? String(d.z) : 'n/a',
-      },
-      importance: 0.85,
-      viewDistanceLy: d.distance_ly > 1e5 ? d.distance_ly * 0.002 : Math.max(5, d.distance_ly * 0.02),
-      links: [
-        {
-          label: 'CDS SIMBAD',
-          url: `https://simbad.cds.unistra.fr/simbad/sim-id?Ident=${encodeURIComponent(d.main_id)}`,
-        },
-      ],
-    } as CosmicObject)
-    if (added) bump()
-    setLive({ state: 'idle' })
-    setOpen(false)
-    travel(id)
-  }
-
-  return (
-    <div className="search" role="search">
-      <span className="search-ic" aria-hidden>
-        ⌕
-      </span>
-      <input
-        ref={inputRef}
-        placeholder="Search universe — M31, Betelgeuse, Pleiades… (Press /)"
-        value={q}
-        onChange={(e) => {
-          setQ(e.target.value)
-          setOpen(true)
-          setActiveIndex(0)
-          setLive({ state: 'idle' })
-        }}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setTimeout(() => setOpen(false), 220)}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') {
-            e.stopPropagation()
-            setOpen(false)
-            inputRef.current?.blur()
-          } else if (e.key === 'ArrowDown') {
-            e.preventDefault()
-            setActiveIndex((prev) => (prev + 1) % Math.max(1, results.length))
-          } else if (e.key === 'ArrowUp') {
-            e.preventDefault()
-            setActiveIndex((prev) => (prev - 1 + results.length) % Math.max(1, results.length))
-          } else if (e.key === 'Enter') {
-            e.preventDefault()
-            if (results[activeIndex]) {
-              travel(results[activeIndex].id)
-              setOpen(false)
-            } else if (q) {
-              liveSearch()
-            }
-          }
-        }}
-        aria-label="Search astronomical objects"
-      />
-      {q && (
-        <button
-          className="search-clear"
-          onClick={() => {
-            setQ('')
-            inputRef.current?.focus()
-          }}
-          title="Clear search"
-        >
-          ✕
-        </button>
-      )}
-      {!q && <span className="search-kbd">/</span>}
-
-      {open && q && (
-        <div className="results glass">
-          <div className="res-group-title">Bundled Catalogue</div>
-          {results.map((o, idx) => (
-            <button
-              key={o.id}
-              className={idx === activeIndex ? 'active' : ''}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => {
-                travel(o.id)
-                setOpen(false)
-                setQ('')
-              }}
-            >
-              <span>
-                <i>{CAT_ICON[o.category] ?? '•'}</i> {o.name}
-              </span>
-              <em>{o.category.replace('-', ' ')}</em>
-            </button>
-          ))}
-          {!results.length && (
-            <div className="empty">No match in bundled catalogue — query the CDS SIMBAD database below.</div>
-          )}
-          <button
-            className="live"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={liveSearch}
-            disabled={live.state === 'busy'}
-          >
-            🌐 {live.state === 'busy' ? 'Querying CDS SIMBAD (Strasbourg)…' : `Query CDS SIMBAD live for “${q}”`}
-          </button>
-          {live.state === 'err' && <div className="err pad">{live.msg}</div>}
-        </div>
-      )}
-    </div>
-  )
-}
-
 function Loader() {
   const [ready, setReady] = useState(false)
   useEffect(() => {
@@ -279,7 +85,7 @@ function Loader() {
   return (
     <div className={'loader' + (ready ? ' gone' : '')} aria-hidden={ready}>
       <div className="ring" />
-      <span>Calibrating Astrophysical Coordinates…</span>
+      <span>Preparing the Solar System…</span>
     </div>
   )
 }
@@ -294,16 +100,13 @@ export function App() {
     rightOpen,
     showStats,
     showOrbits,
-    showGrid,
     showLabels,
-    dataOpen,
     navMapOpen,
     error,
     selectedId,
     timeOpen,
     set,
   } = useStore()
-  const tourIdx = useStore((s) => s.tourIndex)
   const surfaceSiteId = useStore((s) => s.surfaceSiteId)
   const expeditionStage = useExpedition((s) => s.stage)
   // warp flight in progress: large panels step aside so the flight is the focus (restored on arrival)
@@ -352,66 +155,54 @@ export function App() {
   const [about, setAbout] = useState(false)
   const [help, setHelp] = useState(false)
   const [archive, setArchive] = useState(false)
-  const [eventsModalOpen, setEventsModalOpen] = useState(false)
-  const [activeEventId, setActiveEventId] = useState(eventState.activeId)
-  const [tutorialActive, setTutorialActive] = useState(tutorialState.isActive)
-  const [welcomeOpen, setWelcomeOpen] = useState(tutorialState.isWelcomeOpen)
-  const [completeOpen, setCompleteOpen] = useState(tutorialState.isCompleteOpen)
   const [gl, setGl] = useState<boolean | null>(null)
   const [speed, setSpeed] = useState(nav.speedMult)
   const [flightSpeed, setFlightSpeed] = useState(travelSettings.speed)
   const [reduceMotion, setReduceMotion] = useState(travelSettings.reduceMotion)
+  /** the dock's advanced settings (speed, flight time, motion, quality, diagnostics) live in a popover */
+  const [dockMore, setDockMore] = useState(false)
+  useEffect(() => {
+    if (!dockMore) return
+    const down = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest?.('.dock-more')) setDockMore(false) }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setDockMore(false) } }
+    window.addEventListener('pointerdown', down)
+    window.addEventListener('keydown', key, true)
+    return () => { window.removeEventListener('pointerdown', down); window.removeEventListener('keydown', key, true) }
+  }, [dockMore])
   const [, force] = useState(0)
 
   useEffect(() => setGl(webglOk()), [])
-  useEffect(() => {
-    if (checkFirstTimeUser()) {
-      openWelcomeModal()
-    }
-  }, [])
-
-  useEffect(() => {
-    return subscribeEventState(() => {
-      setActiveEventId(eventState.activeId)
-    })
-  }, [])
-
-  useEffect(() => {
-    return subscribeTutorialState(() => {
-      setTutorialActive(tutorialState.isActive)
-      setWelcomeOpen(tutorialState.isWelcomeOpen)
-      setCompleteOpen(tutorialState.isCompleteOpen)
-    })
-  }, [])
-
   useEffect(() => {
     const t = setInterval(() => force((x) => x + 1), 500)
     return () => clearInterval(t)
   }, [])
 
   const reliveId = useRelive((r) => r.id)
-  const hasActiveModal = archive || eventsModalOpen || help || about || navMapOpen || dataOpen || welcomeOpen || completeOpen
+  const openingStage = useOpening((o) => o.stage)
+  // the opening cinematic owns the screen until it ends (it boots once the renderer has drawn: stage 'idle' before)
+  const cinematic = openingStage !== 'done'
+  const hasActiveModal = archive || help || about || navMapOpen
 
   const inSolar = len(sub(nav.pos, SUN_POS)) < 0.02
   const isTour = phase === 'tour'
   const isMobile = typeof window !== 'undefined' && window.innerWidth < 860
-  const showInfo = rightOpen && !!selectedId && !dataOpen && (!isTour || !isMobile) && phase !== 'travel' && !inFlight
+  const showInfo = rightOpen && !!selectedId && (!isTour || !isMobile) && phase !== 'travel' && !inFlight
   const st = useStore.getState()
 
   if (gl === false) {
     return (
       <div className="fallback glass">
         <h2>WebGL is not available</h2>
-        <p>COSMIC ATLAS requires WebGL 2.0 or WebGL 1.0. Please enable hardware acceleration in your browser settings.</p>
+        <p>Abandoned but Not Forgotten requires WebGL 2.0 or WebGL 1.0. Please enable hardware acceleration in your browser settings.</p>
       </div>
     )
   }
 
-  const timeRelevant = phase !== 'intro' && phase !== 'travel' && !activeEventId && (inSolar || (phase === 'tour' && tourIdx >= 16))
+  const timeRelevant = phase !== 'intro' && phase !== 'travel' && (inSolar || phase === 'tour')
   const showTimebar = timeRelevant && timeOpen && !inFlight
-  const showBrowser = phase !== 'intro' && phase !== 'travel' && !activeEventId && leftOpen && phase !== 'tour' && !inFlight
+  const showBrowser = phase !== 'intro' && phase !== 'travel' && leftOpen && phase !== 'tour' && !inFlight
   const sel = selectedId ? BY_ID[selectedId] : null
-  const showChip = !!sel && !showInfo && !inFlight && (phase === 'explore' || phase === 'tour') && !activeEventId
+  const showChip = !!sel && !showInfo && !inFlight && (phase === 'explore' || phase === 'tour')
 
   return (
     <div
@@ -421,6 +212,7 @@ export function App() {
       data-right={showInfo ? 'open' : undefined}
       data-inflight={inFlight ? 'on' : undefined}
       data-surface={surfaceSiteId ? 'on' : undefined}
+      data-reliving={reliveId ? 'on' : undefined}
     >
       <Boundary>
         <CosmicCanvas />
@@ -447,110 +239,68 @@ export function App() {
         </Boundary>
       )}
       {!surfaceSiteId && <ExpeditionOverlay />}
-      {!surfaceSiteId && phase !== 'intro' && <ExploreSurfaceButton hidden={inFlight || !!activeEventId || hasActiveModal} />}
+      {!surfaceSiteId && phase !== 'intro' && <ExploreSurfaceButton hidden={inFlight || hasActiveModal} />}
       <SitePickerHost />
+      <MissionControlHost />
+      <PresentReturn />
       {/* orbital labels are hidden on a surface: unmount them there (they ticked every frame for nothing) */}
-      {phase !== 'intro' && phase !== 'travel' && !activeEventId && !surfaceSiteId && <Labels />}
+      {phase !== 'intro' && phase !== 'travel' && !surfaceSiteId && <Labels />}
       <Loader />
 
-      {/* Top Application Header (Hidden in Travel Mode or Event Mode) */}
-      {phase !== 'travel' && !activeEventId && (
+      {/* Opening cinematic: Milky Way overview → Solar System (drives the orbital renderer above) */}
+      <Opening />
+
+      {/* Top Application Header (hidden in Travel Mode and during the opening) */}
+      {phase !== 'travel' && !cinematic && (
         <header className="top glass">
-          <div className="brand" onClick={() => st.setPhase('intro')}>
+          <button
+            className="brand"
+            onClick={() => {
+              finishOpening()
+              st.set({ phase: 'intro', selectedId: null, rightOpen: false, leftOpen: false })
+            }}
+            title="Home"
+            aria-label="Abandoned but Not Forgotten: home"
+            data-testid="brand-home"
+          >
             <span className="logo" aria-hidden>
               ✦
             </span>
             <div>
-              <b>COSMIC ATLAS</b>
+              <b>ABANDONED BUT NOT FORGOTTEN</b>
               <div className="sub">
                 <span className="live-dot" />
-                <span>OBSERVATORY OF SCALES</span>
+                <span>EVERY MACHINE HAS A STORY</span>
               </div>
             </div>
-          </div>
+          </button>
 
           <Search hasActiveModal={hasActiveModal} />
 
           <TopNav
+            goSolarSystem={exploreSolarSystem}
+            openExplore={() => missionControl.open('explore')}
+            openMissions={() => missionControl.open('catalogue')}
+            openDiscoveries={() => missionControl.open('discovered')}
+            openRelive={() => missionControl.open('relive')}
             startTour={() => st.startTour()}
             enterTravel={() => st.enterTravelMode()}
-            openEvents={() => setEventsModalOpen(true)}
-            startAcademy={() => startTutorial(true)}
-            goEarth={() => st.goHome()}
-            goMilkyWay={() => st.travel('milky-way')}
-            goSolarSystem={() => st.travel('sun')}
-            toggleData={() => set({ dataOpen: !dataOpen })}
+            openArchive={() => setArchive(true)}
+            replayOpening={startOpening}
             openHelp={() => setHelp(true)}
             openAbout={() => setAbout(true)}
-            openArchive={() => setArchive(true)}
-            dataOpen={dataOpen}
           />
         </header>
       )}
 
-      {/* Hierarchical Astronomical Scale Breadcrumbs */}
-      {phase !== 'intro' && !activeEventId && <ScaleBreadcrumbs />}
+      {/* Where am I in the Solar System */}
+      {phase !== 'intro' && <ScaleBreadcrumbs />}
 
-      {/* Floating Travel Progress HUD */}
-      {expeditionStage === 'idle' && <TravelProgressHUD />}
+      {/* Floating Travel Progress HUD (the opening has its own captions) */}
+      {expeditionStage === 'idle' && !cinematic && <TravelProgressHUD />}
 
-      {/* Opening Intro Experience */}
-      {phase === 'intro' && (
-        <div className="intro">
-          <div className="intro-badge">
-            <span>✦</span>
-            <span>OBSERVATORY OF ASTRONOMICAL SCALES · 10⁻¹⁵ TO 10²⁶ METERS</span>
-          </div>
-
-          <h1>COSMIC ATLAS</h1>
-
-          <p>
-            Traverse 15 orders of magnitude in an interactive, camera-relative 3D universe.
-            Fly from the 1-billion-light-year cosmic web filaments, through local galaxy superclusters and the Milky Way spiral arms, all the way home to Earth.
-          </p>
-
-          <section className="abnf-intro" aria-label="Abandoned but Not Forgotten">
-            <span className="eyebrow">MAIN EXPERIENCE</span>
-            <h2>Abandoned but Not Forgotten</h2>
-            <p className="abnf-tag">Every machine has a story. Every mission left a legacy.</p>
-            <ExpeditionLaunchers />
-          </section>
-
-          <div className="intro-actions">
-            <button className="btn academy-btn big" onClick={() => startTutorial(true)}>
-              🎓 COSMIC ACADEMY (TUTORIAL)
-            </button>
-            <button className="btn find big" onClick={() => st.startTour()}>
-              ✦ BEGIN FIND HOME TOUR
-            </button>
-            <button className="btn travel-btn big" onClick={() => st.enterTravelMode('earth')}>
-              🚀 ENTER TRAVEL MODE
-            </button>
-            <button className="btn big" onClick={() => st.setPhase('explore')}>
-              EXPLORE FREELY
-            </button>
-          </div>
-
-          <div className="intro-direct-bar">
-            <span>Direct Jump:</span>
-            <button className="chip" onClick={() => { st.setPhase('explore'); st.travel('earth') }}>◉ Earth</button>
-            <button className="chip" onClick={() => { st.setPhase('explore'); st.travel('sun') }}>☀ Solar System</button>
-            <button className="chip" onClick={() => { st.setPhase('explore'); st.travel('betelgeuse') }}>✦ Betelgeuse</button>
-            <button className="chip" onClick={() => { st.setPhase('explore'); startEvent('supernova-betelgeuse') }}>💥 Supernova Sim</button>
-            <button className="chip" onClick={() => { st.setPhase('explore'); startEvent('black-hole-m87') }}>🕳️ M87* Black Hole</button>
-            <button className="chip" onClick={() => { st.setPhase('explore'); st.travel('laniakea') }}>◌ Laniakea</button>
-          </div>
-
-          <div className="intro-legend">
-            <div><kbd>Left-Drag</kbd> Rotate View</div>
-            <div><kbd>Right-Drag</kbd> Pan</div>
-            <div><kbd>Scroll</kbd> Zoom / Dolly</div>
-            <div><kbd>W A S D</kbd> Fly</div>
-            <div><kbd>↑ ↓ ← →</kbd> Turn View</div>
-            <div><kbd>Shift</kbd> 6× Warp Boost</div>
-          </div>
-        </div>
-      )}
+      {/* Homepage, over the live Solar System */}
+      {phase === 'intro' && !cinematic && !reliveId && !surfaceSiteId && <Home />}
 
       {/* TRAVEL MODE INTERACTIVE SIMULATION */}
       {phase === 'travel' && (
@@ -578,7 +328,7 @@ export function App() {
       )}
 
       {/* Main Exploration Mode UI (Hidden in Event Mode) */}
-      {phase !== 'intro' && phase !== 'travel' && !activeEventId && (
+      {phase !== 'intro' && phase !== 'travel' && (
         <>
           {showBrowser && <Browser />}
           {!leftOpen && phase !== 'tour' && !inFlight && (
@@ -613,7 +363,7 @@ export function App() {
           <StatusBar />
 
           {/* Bottom Dock Controls */}
-          <div className="dock glass" role="toolbar" aria-label="Observatory controls">
+          <div className="dock glass" role="toolbar" aria-label="Solar System controls">
             {timeRelevant && (
               <button
                 className={'tog time-toggle' + (timeOpen ? ' on' : '')}
@@ -656,119 +406,95 @@ export function App() {
             >
               Aa Labels
             </button>
-            <button
-              className={'tog' + (showGrid ? ' on' : '')}
-              aria-pressed={showGrid}
-              onClick={() => set({ showGrid: !showGrid })}
-              title="Toggle Galactic-plane distance rings (10,000 ly intervals)"
-            >
-              # Grid
-            </button>
-
-            <span className="divider" />
-
-            <label title="Camera translation speed multiplier">
-              Speed
-              <select
-                value={speed}
-                onChange={(e) => {
-                  const v = parseFloat(e.target.value)
-                  nav.speedMult = v
-                  setSpeed(v)
-                }}
+            <div className="dock-more">
+              <button
+                className={'tog' + (dockMore ? ' on' : '')}
+                aria-expanded={dockMore}
+                aria-controls="dock-settings"
+                onClick={() => setDockMore((v) => !v)}
+                title="View settings: camera speed, flight time, motion, quality, diagnostics"
+                data-testid="dock-settings"
               >
-                {[0.1, 0.5, 1, 3, 10, 50].map((v) => (
-                  <option key={v} value={v}>
-                    ×{v}
-                  </option>
-                ))}
-              </select>
-            </label>
+                ⚙ <span className="dock-more-label">Settings</span>
+              </button>
+              {dockMore && (
+                <div id="dock-settings" className="dock-popover glass" role="group" aria-label="View settings">
+                  <label title="Camera translation speed multiplier">
+                    Speed
+                    <select
+                      value={speed}
+                      onChange={(e) => {
+                        const v = parseFloat(e.target.value)
+                        nav.speedMult = v
+                        setSpeed(v)
+                      }}
+                    >
+                      {[0.1, 0.5, 1, 3, 10, 50].map((v) => (
+                        <option key={v} value={v}>
+                          ×{v}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
 
-            <label title="Warp flight time compression (flights are shortened; the HUD shows the real light time)">
-              Flight
-              <select
-                value={flightSpeed}
-                onChange={(e) => {
-                  const v = parseFloat(e.target.value)
-                  travelSettings.speed = v
-                  setFlightSpeed(v)
-                }}
-                aria-label="Warp flight speed"
-              >
-                <option value={0.5}>Cinematic</option>
-                <option value={1}>Normal</option>
-                <option value={2}>Fast</option>
-              </select>
-            </label>
-            <button
-              className={'tog' + (reduceMotion ? ' on' : '')}
-              aria-pressed={reduceMotion}
-              onClick={() => {
-                travelSettings.reduceMotion = !reduceMotion
-                setReduceMotion(!reduceMotion)
-              }}
-              title="Reduce motion: no warp streaks during flights"
-            >
-              Reduce motion
-            </button>
+                  <label title="Warp flight time compression (flights are shortened; the HUD shows the real light time)">
+                    Flight
+                    <select
+                      value={flightSpeed}
+                      onChange={(e) => {
+                        const v = parseFloat(e.target.value)
+                        travelSettings.speed = v
+                        setFlightSpeed(v)
+                      }}
+                      aria-label="Warp flight speed"
+                    >
+                      <option value={0.5}>Cinematic</option>
+                      <option value={1}>Normal</option>
+                      <option value={2}>Fast</option>
+                    </select>
+                  </label>
+                  <button
+                    className={'tog' + (reduceMotion ? ' on' : '')}
+                    aria-pressed={reduceMotion}
+                    onClick={() => {
+                      travelSettings.reduceMotion = !reduceMotion
+                      setReduceMotion(!reduceMotion)
+                    }}
+                    title="Reduce motion: no warp streaks during flights"
+                  >
+                    Reduce motion
+                  </button>
 
-            <label title="Rendering resolution and particle density">
-              Quality
-              <select
-                value={quality}
-                onChange={(e) =>
-                  set({ quality: e.target.value as 'high' | 'balanced' | 'performance' })
-                }
-              >
-                <option value="high">High</option>
-                <option value="balanced">Balanced</option>
-                <option value="performance">Performance</option>
-              </select>
-            </label>
+                  <label title="Rendering resolution and particle density">
+                    Quality
+                    <select
+                      value={quality}
+                      onChange={(e) =>
+                        set({ quality: e.target.value as 'high' | 'balanced' | 'performance' })
+                      }
+                    >
+                      <option value="high">High</option>
+                      <option value="balanced">Balanced</option>
+                      <option value="performance">Performance</option>
+                    </select>
+                  </label>
 
-            <button
-              className={'tog' + (showStats ? ' on' : '')}
-              aria-pressed={showStats}
-              onClick={() => set({ showStats: !showStats })}
-              title="Toggle telemetry & diagnostics"
-              aria-label="Diagnostics"
-            >
-              ⚙
-            </button>
+                  <button
+                    className={'tog' + (showStats ? ' on' : '')}
+                    aria-pressed={showStats}
+                    onClick={() => set({ showStats: !showStats })}
+                    title="Toggle telemetry & diagnostics"
+                    aria-label="Diagnostics"
+                  >
+                    Diagnostics
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
           {showStats && <Diagnostics />}
         </>
-      )}
-
-      {/* Astro Data Intelligence Workspace */}
-      {dataOpen && (
-        <ModuleBoundary name="Data Intelligence Workspace">
-          <Suspense fallback={<ModuleLoader label="Loading Data Intelligence…" />}>
-            <DataPanel />
-          </Suspense>
-        </ModuleBoundary>
-      )}
-
-      {/* Modals & Simulation HUD */}
-      {activeEventId && (
-        <ModuleBoundary name="Cosmic Event HUD">
-          <Suspense fallback={<ModuleLoader label="Loading Event Simulation…" />}>
-            <EventPlayerHUD />
-          </Suspense>
-        </ModuleBoundary>
-      )}
-
-      {eventsModalOpen && (
-        <ModuleBoundary name="Cosmic Events Observatory">
-          <Suspense fallback={<ModuleLoader label="Loading Cosmic Events…" />}>
-            <CosmicEventsModal
-              isOpen={eventsModalOpen}
-              onClose={() => setEventsModalOpen(false)}
-            />
-          </Suspense>
-        </ModuleBoundary>
       )}
 
       {help && (
@@ -783,31 +509,6 @@ export function App() {
         <ModuleBoundary name="Scientific Notes">
           <Suspense fallback={<ModuleLoader label="Loading Scientific Notes…" />}>
             <AboutModal onClose={() => setAbout(false)} />
-          </Suspense>
-        </ModuleBoundary>
-      )}
-
-      {/* Cosmic Academy Tutorial System */}
-      {tutorialActive && (
-        <ModuleBoundary name="Cosmic Academy Tutorial">
-          <Suspense fallback={<ModuleLoader label="Initializing Tutorial…" />}>
-            <TutorialOverlay />
-          </Suspense>
-        </ModuleBoundary>
-      )}
-
-      {welcomeOpen && (
-        <ModuleBoundary name="Welcome Modal">
-          <Suspense fallback={<ModuleLoader label="Loading Welcome…" />}>
-            <WelcomeModal onOpenHelp={() => setHelp(true)} />
-          </Suspense>
-        </ModuleBoundary>
-      )}
-
-      {completeOpen && (
-        <ModuleBoundary name="Academy Complete Modal">
-          <Suspense fallback={<ModuleLoader label="Loading Completion…" />}>
-            <AcademyCompleteModal onOpenEvents={() => setEventsModalOpen(true)} />
           </Suspense>
         </ModuleBoundary>
       )}

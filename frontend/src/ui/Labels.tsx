@@ -4,7 +4,6 @@ import { labelState } from '../scene/labelState'
 import { useStore } from '../store/store'
 import { nav } from '../store/nav'
 import { OBJECTS } from '../data/catalog'
-import { eventState } from '../events/eventState'
 
 const MOON_PARENT: Record<string, string> = {
   moon: 'earth',
@@ -23,18 +22,15 @@ function visible(it: (typeof labelState.items)[number], selectedId: string | nul
   if (o.id === selectedId) return true
   const solar = Math.hypot(nav.pos[0] + 26673, nav.pos[1], nav.pos[2])
   switch (o.category) {
-    case 'supercluster': case 'cluster': case 'group': case 'sheet':
-      return nav.scale > 500 && dLy > rTrue * 0.5 && dLy < 6e9
-    case 'galaxy':
-      return o.id === 'milky-way'
-        ? Math.hypot(...nav.pos) > 70000
-        : nav.scale > 20 && dLy > rTrue * 0.4 && dLy < 5e8
+    // the Milky Way and the Orion Spur are only seen during the opening cinematic (introductory context)
+    case 'galaxy': return o.id === 'milky-way' && Math.hypot(...nav.pos) > 70000
     case 'galactic-structure': return dLy < 3e5 && dLy > 800
-    case 'nebula': return dLy < 3e6 && dLy > rTrue * 0.5
-    case 'star-cluster': return dLy < 2e5
-    case 'star': return o.id === 'sun' ? dLy < 20 && dLy > 1e-4 : dLy < 6e4 && dLy > 1e-5
+    case 'star': return o.id === 'sun' ? dLy < 20 && dLy > 1e-4 : false
     case 'planet': return solar < 0.004
     case 'moon': return dLy < 5e-6
+    // small bodies only once near them (~12 AU): at the Solar System overview their labels took the space the
+    // planets' labels need (Hygiea and Vesta were labelled while Earth and Mars were not)
+    case 'asteroid': case 'dwarf-planet': return dLy < 2e-4
     default: return dLy < 1e9
   }
 }
@@ -53,14 +49,7 @@ export function Labels() {
       raf = requestAnimationFrame(tick)
       const cam = labelState.camera
       const w = wrap.current
-      if (!cam || !w || eventState.activeId) {
-        if (eventState.activeId) {
-          Object.values(els.current).forEach((el) => {
-            if (el) el.style.display = 'none'
-          })
-        }
-        return
-      }
+      if (!cam || !w) return
       const W = w.clientWidth, H = w.clientHeight
       const shown: { id: string; x: number; y: number; pri: number }[] = []
       const itemMap = new Map(labelState.items.map((i) => [i.id, i]))

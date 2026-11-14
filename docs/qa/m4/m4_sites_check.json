@@ -1,0 +1,1602 @@
+{
+ "checks": [
+  {
+   "check": "viking-1 S1 catalogue card is Available and labelled lander",
+   "pass": true,
+   "detail": "\u2b22 STATIONARY LANDER\nAVAILABLE\nViking 1\nChryse Planitia \u00b7 22.2729\u00b0N, 47.9515\u00b0W \u00b7 landed 1976-07-20\nThe first successful US Mars landing. Walk around the lander o"
+  },
+  {
+   "check": "viking-1 S2 Unity site mode ready",
+   "pass": true,
+   "detail": {
+    "secs": 8.4
+   }
+  },
+  {
+   "check": "viking-1 S2 terrain + horizon built, height check passes",
+   "pass": true,
+   "detail": {
+    "tris": 1103200,
+    "horizon": {
+     "triangles": 378702,
+     "chunks": 18
+    },
+    "heightCheck": {
+     "samples": 100,
+     "maxAbsErrorM": 0.00012807848953855228,
+     "gateM": 0.05,
+     "pass": true
+    }
+   }
+  },
+  {
+   "check": "viking-1 S3 hardware present: ['viking-1-lander']",
+   "pass": true,
+   "detail": {
+    "viking-1-lander": 39
+   }
+  },
+  {
+   "check": "viking-1 S4 input mode VEHICLE_EXPLORATION",
+   "pass": true,
+   "detail": "VEHICLE_EXPLORATION"
+  },
+  {
+   "check": "viking-1 S5 W moves the explorer",
+   "pass": true,
+   "detail": {
+    "moved": 3.46
+   }
+  },
+  {
+   "check": "viking-1 S5 an arrow key turns only the camera",
+   "pass": true,
+   "detail": {
+    "camTurn": 1.165,
+    "moved": 0.0
+   }
+  },
+  {
+   "check": "viking-1 S6 minimap shown by default; coordinates displayed",
+   "pass": true,
+   "detail": {
+    "minimap": "on",
+    "coords": "-1 m E, -11 m N of the site origin \u00b7 22.2727\u00b0N, 47.9515\u00b0W \u00b7 pitch 3\u00b0 roll -1\u00b0"
+   }
+  },
+  {
+   "check": "viking-1 S7 next to viking-1-lander: contextual card with Explore",
+   "pass": true,
+   "detail": "LANDER \u00b7 VIKING 1\nViking 1 lander\nChryse Planitia \u00b7 22.2729\u00b0N, 47.9515\u00b0W\n\nViking 1, the first successful US lander on Mars. It photographed the surface, scooped up soil and tested it for signs of life.\n\nKey discovery: The Viking 1 seismometer failed to uncage and could not be used in a seismic network with the Viking 2 instrument.\n\nE\nExplore\nView details\n\ud83d\udcd6 Mission story"
+  },
+  {
+   "check": "viking-1 S7 E opens the record and Unity frames the hardware",
+   "pass": true,
+   "detail": {
+    "hw": "viking-1-lander",
+    "component": ""
+   }
+  },
+  {
+   "check": "viking-1 S7 inspection owns the keys (HARDWARE_INSPECTION)",
+   "pass": true,
+   "detail": "HARDWARE_INSPECTION"
+  },
+  {
+   "check": "viking-1 S7 component cameras framed and highlighted on the model",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "viking-1 S7 Esc closes the record, back to exploration",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "viking-1 S8 site map opens and closes",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "viking-1 S9 frame time recorded (Balanced, Unity msP50)",
+   "pass": true,
+   "detail": {
+    "msP50": 17,
+    "drawCalls": 509,
+    "totalUsedMB": 106.31038570404053,
+    "rocks": 12731
+   }
+  },
+  {
+   "check": "viking-1 no console / Unity errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "check": "viking-1 S10 Return to orbit (departure skipped) quits the player",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "viking-2 S1 catalogue card is Available and labelled lander",
+   "pass": true,
+   "detail": "\u2b22 STATIONARY LANDER\nAVAILABLE\nViking 2\nUtopia Planitia \u00b7 47.6680\u00b0N, 134.2800\u00b0E \u00b7 landed 1976-09-03\nViking 1's twin, about 6,500 km away on the northern plains o"
+  },
+  {
+   "check": "viking-2 S2 Unity site mode ready",
+   "pass": true,
+   "detail": {
+    "secs": 3.9
+   }
+  },
+  {
+   "check": "viking-2 S2 terrain + horizon built, height check passes",
+   "pass": true,
+   "detail": {
+    "tris": 1103200,
+    "horizon": {
+     "triangles": 261924,
+     "chunks": 14
+    },
+    "heightCheck": {
+     "samples": 100,
+     "maxAbsErrorM": 0.0001471347218569008,
+     "gateM": 0.05,
+     "pass": true
+    }
+   }
+  },
+  {
+   "check": "viking-2 S3 hardware present: ['viking-2-lander']",
+   "pass": true,
+   "detail": {
+    "viking-2-lander": 39
+   }
+  },
+  {
+   "check": "viking-2 S4 input mode VEHICLE_EXPLORATION",
+   "pass": true,
+   "detail": "VEHICLE_EXPLORATION"
+  },
+  {
+   "check": "viking-2 S5 W moves the explorer",
+   "pass": true,
+   "detail": {
+    "moved": 3.57
+   }
+  },
+  {
+   "check": "viking-2 S5 an arrow key turns only the camera",
+   "pass": true,
+   "detail": {
+    "camTurn": 1.189,
+    "moved": 0.0
+   }
+  },
+  {
+   "check": "viking-2 S6 minimap shown by default; coordinates displayed",
+   "pass": true,
+   "detail": {
+    "minimap": "on",
+    "coords": "7 m E, -9 m N of the site origin \u00b7 47.6679\u00b0N, 134.2802\u00b0E \u00b7 pitch -0\u00b0 roll 0\u00b0"
+   }
+  },
+  {
+   "check": "viking-2 S7 next to viking-2-lander: contextual card with Explore",
+   "pass": true,
+   "detail": "LANDER \u00b7 VIKING 2\nViking 2 lander\nUtopia Planitia \u00b7 47.6680\u00b0N, 134.2800\u00b0E\n\nViking 2, Viking 1\u2019s twin. It landed far to the north, on the plains of Utopia Planitia, and ran the same experiments.\n\nKey discovery: It settled with one leg on a rock, tilted 8.2 degrees.\n\nE\nExplore\nView details\n\ud83d\udcd6 Mission story"
+  },
+  {
+   "check": "viking-2 S7 E opens the record and Unity frames the hardware",
+   "pass": true,
+   "detail": {
+    "hw": "viking-2-lander",
+    "component": ""
+   }
+  },
+  {
+   "check": "viking-2 S7 inspection owns the keys (HARDWARE_INSPECTION)",
+   "pass": true,
+   "detail": "HARDWARE_INSPECTION"
+  },
+  {
+   "check": "viking-2 S7 component cameras framed and highlighted on the model",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "viking-2 S7 Esc closes the record, back to exploration",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "viking-2 S8 site map opens and closes",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "viking-2 S9 frame time recorded (Balanced, Unity msP50)",
+   "pass": true,
+   "detail": {
+    "msP50": 17,
+    "drawCalls": 624,
+    "totalUsedMB": 105.91386890411377,
+    "rocks": 10395
+   }
+  },
+  {
+   "check": "viking-2 no console / Unity errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "check": "viking-2 S10 Return to orbit (departure skipped) quits the player",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "pathfinder S1 catalogue card is Available and labelled rover",
+   "pass": true,
+   "detail": "\u26ed ROVER MISSION\nAVAILABLE\nMars Pathfinder (with Sojourner)\nAres Vallis \u00b7 19.0739\u00b0N, 33.2586\u00b0W \u00b7 landed 1997-07-04\nThe first rover on Mars, 65 cm long, beside it"
+  },
+  {
+   "check": "pathfinder S2 Unity site mode ready",
+   "pass": true,
+   "detail": {
+    "secs": 3.8
+   }
+  },
+  {
+   "check": "pathfinder S2 terrain + horizon built, height check passes",
+   "pass": true,
+   "detail": {
+    "tris": 1103200,
+    "horizon": {
+     "triangles": 239774,
+     "chunks": 15
+    },
+    "heightCheck": {
+     "samples": 100,
+     "maxAbsErrorM": 0.00029181000000733093,
+     "gateM": 0.05,
+     "pass": true
+    }
+   }
+  },
+  {
+   "check": "pathfinder S3 hardware present: ['pathfinder-lander', 'sojourner']",
+   "pass": true,
+   "detail": {
+    "pathfinder-lander": 23,
+    "sojourner": 55
+   }
+  },
+  {
+   "check": "pathfinder S4 input mode VEHICLE_EXPLORATION",
+   "pass": true,
+   "detail": "VEHICLE_EXPLORATION"
+  },
+  {
+   "check": "pathfinder S5 W moves the explorer",
+   "pass": true,
+   "detail": {
+    "moved": 3.24
+   }
+  },
+  {
+   "check": "pathfinder S5 an arrow key turns only the camera",
+   "pass": true,
+   "detail": {
+    "camTurn": 1.189,
+    "moved": 0.0
+   }
+  },
+  {
+   "check": "pathfinder S6 minimap shown by default; coordinates displayed",
+   "pass": true,
+   "detail": {
+    "minimap": "on",
+    "coords": "9 m E, 2 m N of the site origin \u00b7 19.0739\u00b0N, 33.2585\u00b0W \u00b7 pitch 1\u00b0 roll -0\u00b0"
+   }
+  },
+  {
+   "check": "pathfinder S7 next to pathfinder-lander: contextual card with Explore",
+   "pass": true,
+   "detail": "LANDER \u00b7 MARS PATHFINDER (WITH SOJOURNER)\nMars Pathfinder lander (Carl Sagan Memorial Station)\nAres Vallis \u00b7 19.0739\u00b0N, 33.2586\u00b0W\n\nThe lander that carried the first Mars rover, Sojourner. It landed on airbags and opened like a flower.\n\nKey discovery: Nominal power 35 W.\n\nE\nExplore\nView details\n\ud83d\udcd6 Mission story"
+  },
+  {
+   "check": "pathfinder S7 E opens the record and Unity frames the hardware",
+   "pass": true,
+   "detail": {
+    "hw": "pathfinder-lander",
+    "component": ""
+   }
+  },
+  {
+   "check": "pathfinder S7 inspection owns the keys (HARDWARE_INSPECTION)",
+   "pass": true,
+   "detail": "HARDWARE_INSPECTION"
+  },
+  {
+   "check": "pathfinder S7 component imp framed and highlighted on the model",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "pathfinder S7 Esc closes the record, back to exploration",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "pathfinder S8 site map opens and closes",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "pathfinder S9 frame time recorded (Balanced, Unity msP50)",
+   "pass": true,
+   "detail": {
+    "msP50": 17,
+    "drawCalls": 541,
+    "totalUsedMB": 110.99569988250732,
+    "rocks": 15326
+   }
+  },
+  {
+   "check": "pathfinder no console / Unity errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "check": "pathfinder S10 Return to orbit (departure skipped) quits the player",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "spirit S1 catalogue card is Available and labelled rover",
+   "pass": true,
+   "detail": "\u26ed ROVER MISSION\nAVAILABLE\nSpirit (MER-A)\nGusev crater \u00b7 14.5658\u00b0S, 175.4755\u00b0E \u00b7 landed 2004-01-03\nOpportunity's twin at its landing site inside 160 km-wide Guse"
+  },
+  {
+   "check": "spirit S2 Unity site mode ready",
+   "pass": true,
+   "detail": {
+    "secs": 7.9
+   }
+  },
+  {
+   "check": "spirit S2 terrain + horizon built, height check passes",
+   "pass": true,
+   "detail": {
+    "tris": 1103200,
+    "horizon": {
+     "triangles": 194148,
+     "chunks": 14
+    },
+    "heightCheck": {
+     "samples": 100,
+     "maxAbsErrorM": 0.00011207664916756954,
+     "gateM": 0.05,
+     "pass": true
+    }
+   }
+  },
+  {
+   "check": "spirit S3 hardware present: ['spirit-rover', 'spirit-lander']",
+   "pass": true,
+   "detail": {
+    "spirit-rover": 40,
+    "spirit-lander": 16
+   }
+  },
+  {
+   "check": "spirit S4 input mode VEHICLE_EXPLORATION",
+   "pass": true,
+   "detail": "VEHICLE_EXPLORATION"
+  },
+  {
+   "check": "spirit S5 W moves the explorer",
+   "pass": true,
+   "detail": {
+    "moved": 3.23
+   }
+  },
+  {
+   "check": "spirit S5 an arrow key turns only the camera",
+   "pass": true,
+   "detail": {
+    "camTurn": 1.208,
+    "moved": 0.0
+   }
+  },
+  {
+   "check": "spirit S6 minimap shown by default; coordinates displayed",
+   "pass": true,
+   "detail": {
+    "minimap": "on",
+    "coords": "-18 m E, -56 m N of the site origin \u00b7 14.5668\u00b0S, 175.4752\u00b0E \u00b7 pitch 1\u00b0 roll -2\u00b0"
+   }
+  },
+  {
+   "check": "spirit S7 next to spirit-rover: contextual card with Explore",
+   "pass": true,
+   "detail": "ROVER \u00b7 SPIRIT (MER-A)\nSpirit rover\nGusev crater \u00b7 14.5658\u00b0S, 175.4755\u00b0E\n\nSpirit, Opportunity\u2019s twin. It explored Gusev crater on the other side of Mars.\n\nKey discovery: Spirit lost the use of one wheel; in April 2009 it broke through a crust into sand and was immobile by 1 May 2009.\n\nE\nExplore\nView details\n\ud83d\udcd6 Mission story"
+  },
+  {
+   "check": "spirit S7 E opens the record and Unity frames the hardware",
+   "pass": true,
+   "detail": {
+    "hw": "spirit-rover",
+    "component": ""
+   }
+  },
+  {
+   "check": "spirit S7 inspection owns the keys (HARDWARE_INSPECTION)",
+   "pass": true,
+   "detail": "HARDWARE_INSPECTION"
+  },
+  {
+   "check": "spirit S7 component mast framed and highlighted on the model",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "spirit S7 Esc closes the record, back to exploration",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "spirit S8 site map opens and closes",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "spirit S9 frame time recorded (Balanced, Unity msP50)",
+   "pass": true,
+   "detail": {
+    "msP50": 17,
+    "drawCalls": 532,
+    "totalUsedMB": 107.05338859558105,
+    "rocks": 15516
+   }
+  },
+  {
+   "check": "spirit no console / Unity errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "check": "spirit S10 Return to orbit (departure skipped) quits the player",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "phoenix S1 catalogue card is Available and labelled lander",
+   "pass": true,
+   "detail": "\u2b22 STATIONARY LANDER\nAVAILABLE\nPhoenix\nVastitas Borealis \u00b7 68.2178\u00b0N, 125.7500\u00b0W \u00b7 landed 2008-05-25\nThe arctic lander that dug down to water ice at 68\u00b0 north.\nP"
+  },
+  {
+   "check": "phoenix S2 Unity site mode ready",
+   "pass": true,
+   "detail": {
+    "secs": 5.4
+   }
+  },
+  {
+   "check": "phoenix S2 terrain + horizon built, height check passes",
+   "pass": true,
+   "detail": {
+    "tris": 1103200,
+    "horizon": {
+     "triangles": 208844,
+     "chunks": 14
+    },
+    "heightCheck": {
+     "samples": 100,
+     "maxAbsErrorM": 0.0002225042778434272,
+     "gateM": 0.05,
+     "pass": true
+    }
+   }
+  },
+  {
+   "check": "phoenix S3 hardware present: ['phoenix-lander']",
+   "pass": true,
+   "detail": {
+    "phoenix-lander": 17
+   }
+  },
+  {
+   "check": "phoenix S4 input mode VEHICLE_EXPLORATION",
+   "pass": true,
+   "detail": "VEHICLE_EXPLORATION"
+  },
+  {
+   "check": "phoenix S5 W moves the explorer",
+   "pass": true,
+   "detail": {
+    "moved": 3.29
+   }
+  },
+  {
+   "check": "phoenix S5 an arrow key turns only the camera",
+   "pass": true,
+   "detail": {
+    "camTurn": 1.165,
+    "moved": 0.0
+   }
+  },
+  {
+   "check": "phoenix S6 minimap shown by default; coordinates displayed",
+   "pass": true,
+   "detail": {
+    "minimap": "on",
+    "coords": "-9 m E, -5 m N of the site origin \u00b7 68.2177\u00b0N, 125.7504\u00b0W \u00b7 pitch 1\u00b0 roll -1\u00b0"
+   }
+  },
+  {
+   "check": "phoenix S7 next to phoenix-lander: contextual card with Explore",
+   "pass": true,
+   "detail": "LANDER \u00b7 PHOENIX\nPhoenix lander\nVastitas Borealis \u00b7 68.2178\u00b0N, 125.7500\u00b0W\n\nA lander near Mars\u2019 north pole that dug into the ground and found ice hidden under the soil.\n\nKey discovery: By June 19, 2008 the team concluded that bright clumps in a trench were probably water ice.\n\nE\nExplore\nView details\n\ud83d\udcd6 Mission story"
+  },
+  {
+   "check": "phoenix S7 E opens the record and Unity frames the hardware",
+   "pass": true,
+   "detail": {
+    "hw": "phoenix-lander",
+    "component": ""
+   }
+  },
+  {
+   "check": "phoenix S7 inspection owns the keys (HARDWARE_INSPECTION)",
+   "pass": true,
+   "detail": "HARDWARE_INSPECTION"
+  },
+  {
+   "check": "phoenix S7 component arm framed and highlighted on the model",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "phoenix S7 Esc closes the record, back to exploration",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "phoenix S8 site map opens and closes",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "phoenix S9 frame time recorded (Balanced, Unity msP50)",
+   "pass": true,
+   "detail": {
+    "msP50": 17,
+    "drawCalls": 505,
+    "totalUsedMB": 102.77886295318604,
+    "rocks": 7469
+   }
+  },
+  {
+   "check": "phoenix no console / Unity errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "check": "phoenix S10 Return to orbit (departure skipped) quits the player",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "curiosity S1 catalogue card is Available and labelled rover",
+   "pass": true,
+   "detail": "\u26ed ROVER MISSION\nAVAILABLE\nMars Science Laboratory (Curiosity)\nGale crater (Bradbury Landing) \u00b7 4.5896\u00b0S, 137.4414\u00b0E \u00b7 landed 2012-08-06\nThe car-sized nuclear-po"
+  },
+  {
+   "check": "curiosity S2 Unity site mode ready",
+   "pass": true,
+   "detail": {
+    "secs": 7.1
+   }
+  },
+  {
+   "check": "curiosity S2 terrain + horizon built, height check passes",
+   "pass": true,
+   "detail": {
+    "tris": 1102898,
+    "horizon": {
+     "triangles": 212534,
+     "chunks": 11
+    },
+    "heightCheck": {
+     "samples": 100,
+     "maxAbsErrorM": 0.00023052768823106362,
+     "gateM": 0.05,
+     "pass": true
+    }
+   }
+  },
+  {
+   "check": "curiosity S3 hardware present: ['curiosity-rover']",
+   "pass": true,
+   "detail": {
+    "curiosity-rover": 37
+   }
+  },
+  {
+   "check": "curiosity S4 input mode VEHICLE_EXPLORATION",
+   "pass": true,
+   "detail": "VEHICLE_EXPLORATION"
+  },
+  {
+   "check": "curiosity S5 W moves the explorer",
+   "pass": true,
+   "detail": {
+    "moved": 2.96
+   }
+  },
+  {
+   "check": "curiosity S5 an arrow key turns only the camera",
+   "pass": true,
+   "detail": {
+    "camTurn": 1.2,
+    "moved": 0.0
+   }
+  },
+  {
+   "check": "curiosity S6 minimap shown by default; coordinates displayed",
+   "pass": true,
+   "detail": {
+    "minimap": "on",
+    "coords": "25 m E, 17 m N of the site origin \u00b7 4.5894\u00b0S, 137.4418\u00b0E \u00b7 pitch 8\u00b0 roll 0\u00b0"
+   }
+  },
+  {
+   "check": "curiosity S7 next to curiosity-rover: contextual card with Explore",
+   "pass": true,
+   "detail": "ROVER \u00b7 MARS SCIENCE LABORATORY (CURIOSITY)\nCuriosity rover\nGale crater (Bradbury Landing) \u00b7 4.5896\u00b0S, 137.4414\u00b0E\n\nCuriosity, a car-sized rover powered by a nuclear generator. It studies rocks to learn whether Mars could once have supported life.\n\nKey discovery: Curiosity found chemical and mineral evidence of past habitable environments on Mars.\n\nE\nExplore\nView details\n\ud83d\udcd6 Mission story"
+  },
+  {
+   "check": "curiosity S7 E opens the record and Unity frames the hardware",
+   "pass": true,
+   "detail": {
+    "hw": "curiosity-rover",
+    "component": ""
+   }
+  },
+  {
+   "check": "curiosity S7 inspection owns the keys (HARDWARE_INSPECTION)",
+   "pass": true,
+   "detail": "HARDWARE_INSPECTION"
+  },
+  {
+   "check": "curiosity S7 component mast-head framed and highlighted on the model",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "curiosity S7 Esc closes the record, back to exploration",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "curiosity S8 site map opens and closes",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "curiosity S9 frame time recorded (Balanced, Unity msP50)",
+   "pass": true,
+   "detail": {
+    "msP50": 17,
+    "drawCalls": 478,
+    "totalUsedMB": 107.04251861572266,
+    "rocks": 8972
+   }
+  },
+  {
+   "check": "curiosity no console / Unity errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "check": "curiosity S10 Return to orbit (departure skipped) quits the player",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "insight S1 catalogue card is Available and labelled lander",
+   "pass": true,
+   "detail": "\u2b22 STATIONARY LANDER\nAVAILABLE\nInSight\nElysium Planitia \u00b7 4.5024\u00b0N, 135.6234\u00b0E \u00b7 landed 2018-11-26\nThe geophysics lander that listened for marsquakes. Walk aroun"
+  },
+  {
+   "check": "insight S2 Unity site mode ready",
+   "pass": true,
+   "detail": {
+    "secs": 7.2
+   }
+  },
+  {
+   "check": "insight S2 terrain + horizon built, height check passes",
+   "pass": true,
+   "detail": {
+    "tris": 1103200,
+    "horizon": {
+     "triangles": 280664,
+     "chunks": 15
+    },
+    "heightCheck": {
+     "samples": 100,
+     "maxAbsErrorM": 0.00018268026475709576,
+     "gateM": 0.05,
+     "pass": true
+    }
+   }
+  },
+  {
+   "check": "insight S3 hardware present: ['insight-lander']",
+   "pass": true,
+   "detail": {
+    "insight-lander": 143
+   }
+  },
+  {
+   "check": "insight S4 input mode VEHICLE_EXPLORATION",
+   "pass": true,
+   "detail": "VEHICLE_EXPLORATION"
+  },
+  {
+   "check": "insight S5 W moves the explorer",
+   "pass": true,
+   "detail": {
+    "moved": 3.61
+   }
+  },
+  {
+   "check": "insight S5 an arrow key turns only the camera",
+   "pass": true,
+   "detail": {
+    "camTurn": 1.202,
+    "moved": 0.0
+   }
+  },
+  {
+   "check": "insight S6 minimap shown by default; coordinates displayed",
+   "pass": true,
+   "detail": {
+    "minimap": "on",
+    "coords": "8 m E, -12 m N of the site origin \u00b7 4.5022\u00b0N, 135.6236\u00b0E \u00b7 pitch 1\u00b0 roll 3\u00b0"
+   }
+  },
+  {
+   "check": "insight S7 next to insight-lander: contextual card with Explore",
+   "pass": true,
+   "detail": "LANDER \u00b7 INSIGHT\nInSight lander\nElysium Planitia \u00b7 4.5024\u00b0N, 135.6234\u00b0E\n\nInSight, a lander that listened for marsquakes to learn what Mars is like deep inside.\n\nKey discovery: The mole met different soil properties than expected and could not reach the desired depth.\n\nE\nExplore\nView details\n\ud83d\udcd6 Mission story"
+  },
+  {
+   "check": "insight S7 E opens the record and Unity frames the hardware",
+   "pass": true,
+   "detail": {
+    "hw": "insight-lander",
+    "component": ""
+   }
+  },
+  {
+   "check": "insight S7 inspection owns the keys (HARDWARE_INSPECTION)",
+   "pass": true,
+   "detail": "HARDWARE_INSPECTION"
+  },
+  {
+   "check": "insight S7 component seis framed and highlighted on the model",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "insight S7 Esc closes the record, back to exploration",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "insight S8 site map opens and closes",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "insight S9 frame time recorded (Balanced, Unity msP50)",
+   "pass": true,
+   "detail": {
+    "msP50": 17,
+    "drawCalls": 763,
+    "totalUsedMB": 101.78935813903809,
+    "rocks": 5601
+   }
+  },
+  {
+   "check": "insight no console / Unity errors",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "check": "insight S10 Return to orbit (departure skipped) quits the player",
+   "pass": true,
+   "detail": ""
+  }
+ ],
+ "sites": {
+  "viking-1": {
+   "site": "viking-1",
+   "readySecs": 8.4,
+   "ready": {
+    "siteId": "viking-1",
+    "siteKind": "lander",
+    "terrainTriangles": 1103200,
+    "chunks": 121,
+    "horizon": {
+     "triangles": 378702,
+     "chunks": 18
+    },
+    "heightCheck": {
+     "samples": 100,
+     "maxAbsErrorM": 0.00012807848953855228,
+     "gateM": 0.05,
+     "pass": true
+    },
+    "profile": "balanced",
+    "sol": 0,
+    "utc": "1976-07-20T10:04:00Z",
+    "sunElevation": 62.621093994750694,
+    "sunAzimuth": 281.7456798477896,
+    "loadMs": 3812
+   },
+   "hardware": [
+    {
+     "id": "viking-1-lander",
+     "model": "glb:viking-lander",
+     "parts": 39,
+     "components": [
+      {
+       "id": "cameras",
+       "renderers": 5
+      },
+      {
+       "id": "sampler",
+       "renderers": 7
+      },
+      {
+       "id": "met",
+       "renderers": 3
+      },
+      {
+       "id": "hga",
+       "renderers": 3
+      },
+      {
+       "id": "legs",
+       "renderers": 5
+      },
+      {
+       "id": "body",
+       "renderers": 10
+      }
+     ],
+     "note": "NASA, NASA 3D Resources: Viking Lander; uniform scale so the model foottriangle = 2.21 m (sourced); 99526 triangles",
+     "x": 0,
+     "z": 0,
+     "y": 1.876086950302124
+    }
+   ],
+   "stats": {
+    "profile": "balanced",
+    "msP50": 17,
+    "msP95": 17.0000057220459,
+    "msP99": 17.9999942779541,
+    "width": 1366,
+    "height": 768,
+    "drawCalls": 509,
+    "triangles": 3676726,
+    "setPass": 55,
+    "rebases": 0,
+    "pathT": 0,
+    "msMax": 19.00000762939453,
+    "gcUsedMB": 26.703125,
+    "gcReservedMB": 211.8046875,
+    "totalUsedMB": 106.31038570404053,
+    "rockInstances": 12731,
+    "rockDrawCalls": 222,
+    "rockTrianglesM": 1.342912,
+    "rockRebuildMaxMs": 0.6998999714851379
+   },
+   "msP50": 17,
+   "consoleErrors": [],
+   "unityLogLines": [
+    "info: [Mars] Unity player build b2ca08f4d080, built 2026-11-12T11:54:15.238Z (live Unity build folder (dev server))",
+    "log: ERROR: Shader ",
+    "log: ERROR: Shader ",
+    "log: ERROR: Shader ",
+    "log: [Mars] site viking-1 ready in 1.6 s: terrain 1401x1401, 1 hardware\n"
+   ]
+  },
+  "viking-2": {
+   "site": "viking-2",
+   "readySecs": 3.9,
+   "ready": {
+    "siteId": "viking-2",
+    "siteKind": "lander",
+    "terrainTriangles": 1103200,
+    "chunks": 121,
+    "horizon": {
+     "triangles": 261924,
+     "chunks": 14
+    },
+    "heightCheck": {
+     "samples": 100,
+     "maxAbsErrorM": 0.0001471347218569008,
+     "gateM": 0.05,
+     "pass": true
+    },
+    "profile": "balanced",
+    "sol": 0,
+    "utc": "1976-09-03T02:32:00Z",
+    "sunElevation": 54.97157806510501,
+    "sunAzimuth": 233.84912607040206,
+    "loadMs": 3282
+   },
+   "hardware": [
+    {
+     "id": "viking-2-lander",
+     "model": "glb:viking-lander",
+     "parts": 39,
+     "components": [
+      {
+       "id": "cameras",
+       "renderers": 5
+      },
+      {
+       "id": "sampler",
+       "renderers": 7
+      },
+      {
+       "id": "met",
+       "renderers": 3
+      },
+      {
+       "id": "hga",
+       "renderers": 3
+      },
+      {
+       "id": "legs",
+       "renderers": 5
+      },
+      {
+       "id": "body",
+       "renderers": 10
+      }
+     ],
+     "note": "NASA, NASA 3D Resources: Viking Lander; uniform scale so the model foottriangle = 2.21 m (sourced); 99526 triangles",
+     "x": 0,
+     "z": 0,
+     "y": 2.5274770259857178
+    }
+   ],
+   "stats": {
+    "profile": "balanced",
+    "msP50": 17,
+    "msP95": 17.0000057220459,
+    "msP99": 19,
+    "width": 1366,
+    "height": 768,
+    "drawCalls": 624,
+    "triangles": 2476266,
+    "setPass": 52,
+    "rebases": 0,
+    "pathT": 0,
+    "msMax": 34.000003814697266,
+    "gcUsedMB": 26.39453125,
+    "gcReservedMB": 215.45703125,
+    "totalUsedMB": 105.91386890411377,
+    "rockInstances": 10395,
+    "rockDrawCalls": 183,
+    "rockTrianglesM": 0.938592,
+    "rockRebuildMaxMs": 0.4000000059604645
+   },
+   "msP50": 17,
+   "consoleErrors": [],
+   "unityLogLines": [
+    "info: [Mars] Unity player build b2ca08f4d080, built 2026-11-12T11:54:15.238Z (live Unity build folder (dev server))",
+    "log: ERROR: Shader ",
+    "log: ERROR: Shader ",
+    "log: ERROR: Shader ",
+    "log: [Mars] site viking-2 ready in 1.2 s: terrain 1401x1401, 1 hardware\n"
+   ]
+  },
+  "pathfinder": {
+   "site": "pathfinder",
+   "readySecs": 3.8,
+   "ready": {
+    "siteId": "pathfinder",
+    "siteKind": "rover",
+    "terrainTriangles": 1103200,
+    "chunks": 121,
+    "horizon": {
+     "triangles": 239774,
+     "chunks": 15
+    },
+    "heightCheck": {
+     "samples": 100,
+     "maxAbsErrorM": 0.00029181000000733093,
+     "gateM": 0.05,
+     "pass": true
+    },
+    "profile": "balanced",
+    "sol": 2,
+    "utc": "1997-07-06T04:56:00Z",
+    "sunElevation": 60.93894964662548,
+    "sunAzimuth": 265.89342769673334,
+    "loadMs": 3239
+   },
+   "hardware": [
+    {
+     "id": "pathfinder-lander",
+     "model": "proc:pathfinder-lander",
+     "parts": 23,
+     "components": [
+      {
+       "id": "petals",
+       "renderers": 4
+      },
+      {
+       "id": "imp",
+       "renderers": 2
+      },
+      {
+       "id": "met",
+       "renderers": 1
+      },
+      {
+       "id": "ramps",
+       "renderers": 2
+      },
+      {
+       "id": "airbags",
+       "renderers": 9
+      }
+     ],
+     "note": "DOCUMENTED RECONSTRUCTION (no NASA 3D model exists): tetrahedral lander with three solar petals (2.8 m\u00b2 of cells), IMP camera ~1.5 m above the ground, 1 m meteorology mast (NSSDCA; Mars Pathfinder Landing Press Kit). Petal size derived from the cell area; ramps and airbags ILLUSTRATIVE",
+     "x": 0,
+     "z": 0,
+     "y": -1.4980005025863647
+    },
+    {
+     "id": "sojourner",
+     "model": "proc:sojourner",
+     "parts": 55,
+     "components": [
+      {
+       "id": "solar",
+       "renderers": 1
+      },
+      {
+       "id": "wheels",
+       "renderers": 50
+      },
+      {
+       "id": "apxs",
+       "renderers": 1
+      },
+      {
+       "id": "cameras",
+       "renderers": 1
+      }
+     ],
+     "note": "DOCUMENTED RECONSTRUCTION (no NASA 3D model exists): 65 x 48 x 30 cm, six 13 cm wheels, rocker-bogie, 0.2 m\u00b2 solar array (Mars Pathfinder Landing Press Kit); part shapes SIMPLIFIED",
+     "x": 0.30000001192092896,
+     "z": 3.0999999046325684,
+     "y": -1.4082527160644531
+    }
+   ],
+   "stats": {
+    "profile": "balanced",
+    "msP50": 17,
+    "msP95": 17,
+    "msP99": 18,
+    "width": 1366,
+    "height": 768,
+    "drawCalls": 541,
+    "triangles": 2296252,
+    "setPass": 50,
+    "rebases": 0,
+    "pathT": 0,
+    "msMax": 34,
+    "gcUsedMB": 31.296875,
+    "gcReservedMB": 214.66015625,
+    "totalUsedMB": 110.99569988250732,
+    "rockInstances": 15326,
+    "rockDrawCalls": 261,
+    "rockTrianglesM": 1.201984,
+    "rockRebuildMaxMs": 0.800000011920929
+   },
+   "msP50": 17,
+   "consoleErrors": [],
+   "unityLogLines": [
+    "info: [Mars] Unity player build b2ca08f4d080, built 2026-11-12T11:54:15.238Z (live Unity build folder (dev server))",
+    "log: ERROR: Shader ",
+    "log: ERROR: Shader ",
+    "log: ERROR: Shader ",
+    "log: [Mars] site pathfinder ready in 1.1 s: terrain 1401x1401, 2 hardware\n"
+   ]
+  },
+  "spirit": {
+   "site": "spirit",
+   "readySecs": 7.9,
+   "ready": {
+    "siteId": "spirit",
+    "siteKind": "rover",
+    "terrainTriangles": 1103200,
+    "chunks": 121,
+    "horizon": {
+     "triangles": 194148,
+     "chunks": 14
+    },
+    "heightCheck": {
+     "samples": 100,
+     "maxAbsErrorM": 0.00011207664916756954,
+     "gateM": 0.05,
+     "pass": true
+    },
+    "profile": "balanced",
+    "sol": 17,
+    "utc": "2004-01-20T14:42:00Z",
+    "sunElevation": 60.222863765400746,
+    "sunAzimuth": 276.00220084853254,
+    "loadMs": 4976
+   },
+   "hardware": [
+    {
+     "id": "spirit-rover",
+     "model": "mer",
+     "parts": 40,
+     "components": [
+      {
+       "id": "mast",
+       "renderers": 5
+      },
+      {
+       "id": "solar",
+       "renderers": 5
+      },
+      {
+       "id": "mobility",
+       "renderers": 20
+      },
+      {
+       "id": "arm",
+       "renderers": 6
+      },
+      {
+       "id": "hga",
+       "renderers": 3
+      },
+      {
+       "id": "body",
+       "renderers": 1
+      }
+     ],
+     "note": "NASA 3D Resources articulated MER model (40 parts: 6 wheels, rocker-bogie, 5 solar panel sections, 5-joint arm with instrument turret, Pancam mast, high-gain antenna); scale 0.987 so the solar-panel span = 2.25 m (PDS); measured height 1.43 m vs PDS 1.54 m, length 1.65 m vs PDS 1.51 m",
+     "x": 3.4000000953674316,
+     "z": 2.200000047683716,
+     "y": 0.25709670782089233
+    },
+    {
+     "id": "spirit-lander",
+     "model": "proc:mer-lander",
+     "parts": 16,
+     "components": [
+      {
+       "id": "petals",
+       "renderers": 4
+      },
+      {
+       "id": "airbags",
+       "renderers": 9
+      }
+     ],
+     "note": "SIMPLIFIED MODEL: MER lander base, three opened petals, deflated airbags and egress aids; shapes and dimensions ILLUSTRATIVE (not sourced)",
+     "x": 0,
+     "z": 0,
+     "y": 0.14409659802913666
+    }
+   ],
+   "stats": {
+    "profile": "balanced",
+    "msP50": 17,
+    "msP95": 17.0000057220459,
+    "msP99": 17.0000057220459,
+    "width": 1366,
+    "height": 768,
+    "drawCalls": 532,
+    "triangles": 2231300,
+    "setPass": 54,
+    "rebases": 0,
+    "pathT": 0,
+    "msMax": 18,
+    "gcUsedMB": 27.2265625,
+    "gcReservedMB": 199.3203125,
+    "totalUsedMB": 107.05338859558105,
+    "rockInstances": 15516,
+    "rockDrawCalls": 265,
+    "rockTrianglesM": 1.32624,
+    "rockRebuildMaxMs": 0.699999988079071
+   },
+   "msP50": 17,
+   "consoleErrors": [],
+   "unityLogLines": [
+    "info: [Mars] Unity player build b2ca08f4d080, built 2026-11-12T11:54:15.238Z (live Unity build folder (dev server))",
+    "log: ERROR: Shader ",
+    "log: ERROR: Shader ",
+    "log: ERROR: Shader ",
+    "log: [Mars] site spirit ready in 2.8 s: terrain 1401x1401, 2 hardware\n"
+   ]
+  },
+  "phoenix": {
+   "site": "phoenix",
+   "readySecs": 5.4,
+   "ready": {
+    "siteId": "phoenix",
+    "siteKind": "lander",
+    "terrainTriangles": 1103200,
+    "chunks": 121,
+    "horizon": {
+     "triangles": 208844,
+     "chunks": 14
+    },
+    "heightCheck": {
+     "samples": 100,
+     "maxAbsErrorM": 0.0002225042778434272,
+     "gateM": 0.05,
+     "pass": true
+    },
+    "profile": "balanced",
+    "sol": 1,
+    "utc": "2008-05-26T21:40:00Z",
+    "sunElevation": 42.71731009761088,
+    "sunAzimuth": 218.18102204581626,
+    "loadMs": 4098
+   },
+   "hardware": [
+    {
+     "id": "phoenix-lander",
+     "model": "proc:phoenix",
+     "parts": 17,
+     "components": [
+      {
+       "id": "solar",
+       "renderers": 2
+      },
+      {
+       "id": "arm",
+       "renderers": 3
+      },
+      {
+       "id": "tega",
+       "renderers": 1
+      },
+      {
+       "id": "meca",
+       "renderers": 1
+      },
+      {
+       "id": "ssi",
+       "renderers": 2
+      },
+      {
+       "id": "met",
+       "renderers": 1
+      },
+      {
+       "id": "legs",
+       "renderers": 6
+      }
+     ],
+     "note": "DOCUMENTED RECONSTRUCTION (no NASA 3D model exists): deck 1.5 m, solar-array span 5.52 m, robotic arm 2.35 m, meteorology mast top 2.2 m (NASA Phoenix press kit); instrument positions and arm pose SIMPLIFIED",
+     "x": 0,
+     "z": 0,
+     "y": 0.327519029378891
+    }
+   ],
+   "stats": {
+    "profile": "balanced",
+    "msP50": 17,
+    "msP95": 17,
+    "msP99": 17,
+    "width": 1366,
+    "height": 768,
+    "drawCalls": 505,
+    "triangles": 1527302,
+    "setPass": 53,
+    "rebases": 0,
+    "pathT": 0,
+    "msMax": 17,
+    "gcUsedMB": 23.44140625,
+    "gcReservedMB": 197.1953125,
+    "totalUsedMB": 102.77886295318604,
+    "rockInstances": 7469,
+    "rockDrawCalls": 130,
+    "rockTrianglesM": 0.598432,
+    "rockRebuildMaxMs": 0.39989998936653137
+   },
+   "msP50": 17,
+   "consoleErrors": [],
+   "unityLogLines": [
+    "info: [Mars] Unity player build b2ca08f4d080, built 2026-11-12T11:54:15.238Z (live Unity build folder (dev server))",
+    "log: ERROR: Shader ",
+    "log: ERROR: Shader ",
+    "log: ERROR: Shader ",
+    "log: [Mars] site phoenix ready in 1.9 s: terrain 1401x1401, 1 hardware\n"
+   ]
+  },
+  "curiosity": {
+   "site": "curiosity",
+   "readySecs": 7.1,
+   "ready": {
+    "siteId": "curiosity",
+    "siteKind": "rover",
+    "terrainTriangles": 1102898,
+    "chunks": 121,
+    "horizon": {
+     "triangles": 212534,
+     "chunks": 11
+    },
+    "heightCheck": {
+     "samples": 100,
+     "maxAbsErrorM": 0.00023052768823106362,
+     "gateM": 0.05,
+     "pass": true
+    },
+    "profile": "balanced",
+    "sol": 0,
+    "utc": "2012-08-06T03:40:00Z",
+    "sunElevation": 55.56375316006381,
+    "sunAzimuth": 299.48035154901675,
+    "loadMs": 3362
+   },
+   "hardware": [
+    {
+     "id": "curiosity-rover",
+     "model": "glb:curiosity",
+     "parts": 37,
+     "components": [
+      {
+       "id": "turret",
+       "renderers": 4
+      },
+      {
+       "id": "arm",
+       "renderers": 4
+      },
+      {
+       "id": "mast-head",
+       "renderers": 1
+      },
+      {
+       "id": "mast",
+       "renderers": 4
+      },
+      {
+       "id": "mmrtg",
+       "renderers": 4
+      },
+      {
+       "id": "mobility",
+       "renderers": 6
+      },
+      {
+       "id": "body",
+       "renderers": 7
+      }
+     ],
+     "note": "NASA/JPL-Caltech, NASA 3D Resources: Curiosity (24584_Curiosity_static.glb); uniform scale so the model height = 2.2 m (sourced); 51305 triangles",
+     "x": 0,
+     "z": 0,
+     "y": 3.0288891792297363
+    }
+   ],
+   "stats": {
+    "profile": "balanced",
+    "msP50": 17,
+    "msP95": 17,
+    "msP99": 18,
+    "width": 1366,
+    "height": 768,
+    "drawCalls": 478,
+    "triangles": 1639826,
+    "setPass": 52,
+    "rebases": 0,
+    "pathT": 0,
+    "msMax": 31,
+    "gcUsedMB": 27.6484375,
+    "gcReservedMB": 215.26953125,
+    "totalUsedMB": 107.04251861572266,
+    "rockInstances": 8972,
+    "rockDrawCalls": 163,
+    "rockTrianglesM": 0.743008,
+    "rockRebuildMaxMs": 0.5
+   },
+   "msP50": 17,
+   "consoleErrors": [],
+   "unityLogLines": [
+    "info: [Mars] Unity player build b2ca08f4d080, built 2026-11-12T11:54:15.238Z (live Unity build folder (dev server))",
+    "log: ERROR: Shader ",
+    "log: ERROR: Shader ",
+    "log: ERROR: Shader ",
+    "log: [Mars] site curiosity ready in 1.2 s: terrain 1401x1401, 1 hardware\n"
+   ]
+  },
+  "insight": {
+   "site": "insight",
+   "readySecs": 7.2,
+   "ready": {
+    "siteId": "insight",
+    "siteKind": "lander",
+    "terrainTriangles": 1103200,
+    "chunks": 121,
+    "horizon": {
+     "triangles": 280664,
+     "chunks": 15
+    },
+    "heightCheck": {
+     "samples": 100,
+     "maxAbsErrorM": 0.00018268026475709576,
+     "gateM": 0.05,
+     "pass": true
+    },
+    "profile": "balanced",
+    "sol": 77,
+    "utc": "2019-02-13T23:14:00Z",
+    "sunElevation": 57.600103072511914,
+    "sunAzimuth": 246.92026374181663,
+    "loadMs": 3485
+   },
+   "hardware": [
+    {
+     "id": "insight-lander",
+     "model": "glb:insight",
+     "parts": 143,
+     "components": [
+      {
+       "id": "seis",
+       "renderers": 3
+      },
+      {
+       "id": "wts",
+       "renderers": 6
+      },
+      {
+       "id": "hp3",
+       "renderers": 2
+      },
+      {
+       "id": "arm",
+       "renderers": 19
+      },
+      {
+       "id": "idc",
+       "renderers": 3
+      },
+      {
+       "id": "icc",
+       "renderers": 4
+      },
+      {
+       "id": "solar",
+       "renderers": 19
+      },
+      {
+       "id": "rise",
+       "renderers": 1
+      },
+      {
+       "id": "twins",
+       "renderers": 1
+      },
+      {
+       "id": "uhf",
+       "renderers": 4
+      }
+     ],
+     "note": "NASA/JPL-Caltech, NASA 3D Resources: InSight Cruise Lander (deployed); model is in metres (native); 146890 triangles",
+     "x": 0,
+     "z": 0,
+     "y": -0.1586618423461914
+    }
+   ],
+   "stats": {
+    "profile": "balanced",
+    "msP50": 17,
+    "msP95": 17.0000057220459,
+    "msP99": 17.0000057220459,
+    "width": 1366,
+    "height": 768,
+    "drawCalls": 763,
+    "triangles": 2002830,
+    "setPass": 52,
+    "rebases": 0,
+    "pathT": 0,
+    "msMax": 18,
+    "gcUsedMB": 22.12890625,
+    "gcReservedMB": 225.18359375,
+    "totalUsedMB": 101.78935813903809,
+    "rockInstances": 5601,
+    "rockDrawCalls": 106,
+    "rockTrianglesM": 0.61824,
+    "rockRebuildMaxMs": 0.3000999987125397
+   },
+   "msP50": 17,
+   "consoleErrors": [],
+   "unityLogLines": [
+    "info: [Mars] Unity player build b2ca08f4d080, built 2026-11-12T11:54:15.238Z (live Unity build folder (dev server))",
+    "log: ERROR: Shader ",
+    "log: ERROR: Shader ",
+    "log: ERROR: Shader ",
+    "log: [Mars] site insight ready in 1.3 s: terrain 1401x1401, 1 hardware\n"
+   ]
+  }
+ },
+ "errors": [],
+ "player": {
+  "buildInfo": {
+   "id": "b2ca08f4d080",
+   "built": "2026-11-12T11:54:15.238Z",
+   "files": [
+    {
+     "name": "MarsExplorer.data",
+     "bytes": 41744991,
+     "modified": "2026-11-12T11:50:31.149Z"
+    },
+    {
+     "name": "MarsExplorer.framework.js",
+     "bytes": 469831,
+     "modified": "2026-11-12T11:54:15.238Z"
+    },
+    {
+     "name": "MarsExplorer.loader.js",
+     "bytes": 26983,
+     "modified": "2026-11-12T11:54:15.238Z"
+    },
+    {
+     "name": "MarsExplorer.wasm",
+     "bytes": 58524922,
+     "modified": "2026-11-12T11:54:14.103Z"
+    }
+   ],
+   "source": "live Unity build folder (dev server)"
+  },
+  "served": [
+   [
+    "Build/MarsExplorer.data",
+    200
+   ],
+   [
+    "Build/MarsExplorer.framework.js",
+    200
+   ],
+   [
+    "Build/MarsExplorer.loader.js",
+    200
+   ],
+   [
+    "Build/MarsExplorer.wasm",
+    200
+   ],
+   [
+    "build-info.json",
+    200
+   ]
+  ]
+ },
+ "summary": {
+  "passed": 119,
+  "total": 119,
+  "skipped": 0,
+  "base": "http://localhost:5173"
+ }
+}

@@ -1,4 +1,4 @@
-"""COSMIC ATLAS backend: dataset ingestion, schema mapping, catalogue connectors."""
+"""Abandoned but Not Forgotten backend: JPL Horizons connector, health/readiness, dataset ingestion (legacy, unused by the UI)."""
 from __future__ import annotations
 
 import base64
@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from .connectors.live import ConnectorError, horizons_vector, simbad_lookup
+from .connectors.live import ConnectorError, horizons_vector
 from .ingest import mapping as mp
 from .ingest.normalize import normalize_rows, summarize
 from .ingest.parsers import UnsupportedFormat, parse
@@ -23,11 +23,11 @@ log = logging.getLogger("atlas")
 # Production is same-origin (nginx proxies /api), so CORS only matters for the Vite dev server or a split deployment.
 CORS_ORIGINS = [o.strip() for o in os.environ.get("ATLAS_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()]
 
-app = FastAPI(title="COSMIC ATLAS API", version="0.1.0")
+app = FastAPI(title="Abandoned but Not Forgotten API", version="0.2.0")
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["GET", "POST"], allow_headers=["content-type"])
 repo = SqliteRepository()
 MAX_BYTES = 40 * 1024 * 1024
-log.info("COSMIC ATLAS API starting: db=%s cors=%s llm_mapping=%s", repo.path, CORS_ORIGINS, bool(os.environ.get("ANTHROPIC_API_KEY")))
+log.info("Abandoned but Not Forgotten API starting: db=%s cors=%s llm_mapping=%s", repo.path, CORS_ORIGINS, bool(os.environ.get("ANTHROPIC_API_KEY")))
 
 
 @app.exception_handler(Exception)
@@ -69,7 +69,7 @@ def build_response(ds: dict, mapping: list[dict], reused: bool, profile_id: str 
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "connectors": ["simbad", "horizons"], "optional_formats": {"fits": _has("astropy"), "parquet": _has("pyarrow")}}
+    return {"status": "ok", "connectors": ["horizons"], "optional_formats": {"fits": _has("astropy"), "parquet": _has("pyarrow")}}
 
 
 @app.get("/api/ready")
@@ -168,15 +168,6 @@ def points(dataset_id: str, limit: int = Query(50000, le=200000)):
     ok = [r for r in recs if r["status"] in ("ready", "approximate") and r["distance_ly"] and r["ra_deg"] is not None]
     out = [{"id": f"u{r['row']}", "name": r["name"] or f"row {r['row']}", "ra_deg": r["ra_deg"], "dec_deg": r["dec_deg"], "distance_ly": r["distance_ly"]} for r in ok[:limit]]
     return {"points": out, "total_visualizable": len(ok), "returned": len(out)}
-
-
-@app.get("/api/catalogue/simbad")
-def simbad(q: str):
-    try:
-        return simbad_lookup(repo, q)
-    except ConnectorError as e:
-        log.warning("SIMBAD lookup failed for %r: %s", q, e)
-        raise HTTPException(502, str(e))
 
 
 @app.get("/api/catalogue/horizons")

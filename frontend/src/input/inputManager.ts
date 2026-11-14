@@ -1,5 +1,5 @@
 /**
- * Central, context-aware keyboard input for Cosmic Atlas (Gameplay Controls directive, Parts 16 and 21).
+ * Central, context-aware keyboard input for Abandoned but Not Forgotten (Gameplay Controls directive, Parts 16 and 21).
  *
  * THE RULE: W A S D move the player / vehicle / spacecraft. Arrow keys turn the camera / view. Never the other way.
  *
@@ -25,7 +25,7 @@ export type Action =
   | 'moveForward' | 'moveBack' | 'moveLeft' | 'moveRight'
   | 'lookUp' | 'lookDown' | 'lookLeft' | 'lookRight'
   | 'ascend' | 'descend' | 'rollLeft' | 'rollRight'
-  | 'sprint' | 'jump' | 'interact' | 'board' | 'camera' | 'back' | 'map' | 'help' | 'catalogue'
+  | 'sprint' | 'jump' | 'interact' | 'board' | 'camera' | 'back' | 'map' | 'help' | 'catalogue' | 'missionControl' | 'torch'
   | 'brake' | 'pilotMode' | 'stabilisation' | 'flightModel' | 'gear1' | 'gear2' | 'gear3' | 'gear4'
   | 'playPause' | 'prevEvent' | 'nextEvent'
 
@@ -59,6 +59,7 @@ export const DEFAULT_BINDINGS: Record<InputMode, Binding[]> = {
     { action: 'ascend', codes: ['Space'], label: 'Rise', held: true },
     { action: 'descend', codes: ['KeyC'], label: 'Sink', held: true },
     { action: 'sprint', codes: ['ShiftLeft', 'ShiftRight'], label: 'Faster while held', held: true },
+    { action: 'missionControl', codes: ['KeyG'], label: 'Missions (explore, relive, catalogue, discoveries)' },
   ],
   PLANETARY_EXPLORATION: [
     ...MOVE('Walk forward', 'Walk backward', 'Walk left', 'Walk right'),
@@ -68,8 +69,10 @@ export const DEFAULT_BINDINGS: Record<InputMode, Binding[]> = {
     { action: 'interact', codes: ['KeyE'], label: 'Inspect nearby hardware' },
     // (no 'board' binding yet: rover driving is not implemented, and the panel must only list working controls)
     { action: 'camera', codes: ['KeyC', 'KeyV'], label: 'First / third person' },
+    { action: 'torch', codes: ['KeyT'], label: 'Helmet torch on / off' },
     { action: 'map', codes: ['KeyM'], label: 'Site map' },
     { action: 'catalogue', codes: ['KeyJ'], label: 'Discovery catalogue' },
+    { action: 'missionControl', codes: ['KeyG'], label: 'Missions (explore, relive, catalogue, discoveries)' },
     { action: 'help', codes: ['KeyH'], label: 'Controls' },
     { action: 'back', codes: ['Escape'], label: 'Pause' },
   ],
@@ -80,6 +83,7 @@ export const DEFAULT_BINDINGS: Record<InputMode, Binding[]> = {
     { action: 'interact', codes: ['KeyE'], label: 'Inspect nearby hardware' },
     { action: 'map', codes: ['KeyM'], label: 'Site map' },
     { action: 'catalogue', codes: ['KeyJ'], label: 'Discovery catalogue' },
+    { action: 'missionControl', codes: ['KeyG'], label: 'Missions (explore, relive, catalogue, discoveries)' },
     { action: 'help', codes: ['KeyH'], label: 'Controls' },
     { action: 'back', codes: ['Escape'], label: 'Pause' },
   ],
@@ -105,6 +109,8 @@ export const DEFAULT_BINDINGS: Record<InputMode, Binding[]> = {
   ],
   HARDWARE_INSPECTION: [
     ...LOOK.map((b) => ({ ...b, label: b.label.replace('Look', 'Orbit view') })),
+    { action: 'torch', codes: ['KeyT'], label: 'Helmet torch on / off (Moon)' },
+    { action: 'missionControl', codes: ['KeyG'], label: 'Missions (explore, relive, catalogue, discoveries)' },
     { action: 'back', codes: ['Escape'], label: 'Close the record' },
   ],
   HISTORICAL_REPLAY: [

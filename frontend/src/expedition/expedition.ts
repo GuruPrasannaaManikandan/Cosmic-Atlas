@@ -5,9 +5,11 @@
  * coast (as long as the site's real mission took, derived from the catalogue), orbit or entry, descent — then:
  *   Moon: the surface view takes over at a 420 m hover and the lander flies its last metres onto the measured LROC
  *         terrain beside the historic hardware; the astronaut steps off the ramp (surface/SurfaceScene.tsx);
- *   Mars: the expedition flight lands and deploys the rover itself; the Unity view opens at the rover.
+ *   Mars: the expedition flight hands off ~300 m above the site; in the Unity player the conceptual THEIA carrier lands
+ *         on the measured terrain, opens its ramp and THEIA drives out.
  * Return ("Return to orbit"): Moon: the lander lifts off on the measured terrain, then the return flight to Earth
- * orbit; Mars: the rover stays (as every Mars rover has) and the view climbs back to orbit.
+ * orbit; Mars (E4): THEIA drives itself back to the carrier, boards, the door closes and the carrier lifts off in the
+ * Unity player, then the return flight climbs from ~300 m to orbit. The historical hardware stays where it is.
  *
  * While a flight runs, Relive owns the keyboard (UI_INTERACTION). Skip jumps to the end of the flight (still landing
  * or returning — never a cut from orbit to the ground); Cancel restores the explorer as it was.
@@ -18,8 +20,11 @@ import { initiateTravel } from '../travel/travelEngine'
 import { defaultSiteFor, UNITY_SITE_BY_ID, SITE_BY_ID } from '../surface/sites'
 import { MISSION_BY_ID, dateMs } from '../missions'
 import { relive, useRelive, clock } from '../relive/player'
-import { marsOutbound, marsReturn, moonOutbound, moonReturn, type ExpeditionTarget } from '../relive/expeditionFlight'
-import { useSurface, landerHooks, LANDER_T } from '../surface/surfaceState'
+import { marsHop, marsOutbound, marsReturn, moonOutbound, moonReturn, type ExpeditionTarget } from '../relive/expeditionFlight'
+import { HOP_GROUND_SPEED_MS, distanceKm, useMarsSession } from '../mars/marsDestinations'
+import { useSurface, landerHooks, marsHooks, LANDER_T } from '../surface/surfaceState'
+import { utcForLtst } from '../realism/marsTime'
+import { pkgOfSite } from '../relive/marsSurfaceData'
 
 export type ExpeditionStage = 'idle' | 'departure' | 'cruise' | 'approach' | 'arrival'
 export type ExpeditionDest = 'moon' | 'mars'
@@ -30,7 +35,7 @@ interface ExpeditionUI {
   siteId: string | null
   /** 0..1 within the flight */
   progress: number
-  direction: 'outbound' | 'return' | null
+  direction: 'outbound' | 'return' | 'hop' | null
   set: (p: Partial<ExpeditionUI>) => void
 }
 
@@ -71,12 +76,17 @@ export function targetFor(siteId: string): ExpeditionTarget | null {
   if (!site || !real) return null
   return {
     siteId, name: site.name.split(' — ')[0], dest: moon ? 'moon' : 'mars', latDeg: site.origin.latDeg, lonEastDeg: site.origin.lonEastDeg,
-    cruiseDays: real.days, cruiseMission: real.mission, cruiseSources: real.sources,
+    cruiseDays: real.days, cruiseMission: real.mission, cruiseSources: real.sources, pkg: pkgOfSite(siteId),
   }
 }
 
-/** the Mars scene's moment (the Unity view shows the scene date in the afternoon, Sun ~56° up at 16:48 UTC) */
-const marsSceneMs = (siteId: string) => Date.parse(UNITY_SITE_BY_ID[siteId].scene.date + 'T16:48:00Z')
+/** every Mars scene's ILLUSTRATIVE time of day (Unity: MarsPrototype SceneLtst; site packages: site.json scene.ltst) */
+export const MARS_SCENE_LTST = 14
+/**
+ * the Mars scene's moment: its date at 14:00 local true solar time at the site's longitude, as the Unity view computes it
+ * (a fixed UTC hour was right only for Victoria: at Gale crater it is night)
+ */
+export const marsSceneMs = (siteId: string) => utcForLtst(UNITY_SITE_BY_ID[siteId].scene.date, UNITY_SITE_BY_ID[siteId].origin.lonEastDeg, MARS_SCENE_LTST)
 
 /** phase of the running flight → the expedition stage the rest of the app (and the checks) read */
 const STAGE_OF: Record<string, ExpeditionStage> = { depart: 'departure', coast: 'cruise', cruise: 'cruise', orbit: 'approach', approach: 'approach', descent: 'arrival', entry: 'arrival', landing: 'arrival', deploy: 'arrival' }
@@ -143,14 +153,66 @@ export const expedition = {
     if (tg.dest === 'moon' && useSurface.getState().siteId === siteId) {
       // board and lift off on the measured terrain; the return flight takes over above the site
       const S = useSurface.getState()
-      S.set({ intro: true, panel: null, mapOpen: false, paused: false, lander: { phase: 'ascent', t0: performance.now() } })
+      S.set({ intro: true, panel: null, mapOpen: false, paused: false, landerAlt: 0, lander: { phase: 'ascent', t0: performance.now() } })
       let done = false
       const go = () => { if (done) return; done = true; landerHooks.onAscentDone = null; fly() }
       landerHooks.onAscentDone = go
       window.setTimeout(go, LANDER_T.ascentClimb + 4500) // safety net if the surface view is not drawing
       return
     }
+    if (tg.dest === 'mars' && marsHooks.depart && useSurface.getState().siteId === siteId) {
+      // E4: THEIA drives back and boards, the door closes, the carrier lifts off (Unity); the flight takes over above
+      if (useSurface.getState().departing) return
+      let done = false
+      const go = () => { if (done) return; done = true; window.clearTimeout(net); fly() }
+      const net = window.setTimeout(go, 75000) // safety net if the player stops answering
+      if (marsHooks.depart(go)) {
+        useSurface.getState().set({ intro: true, departing: true, panel: null, mapOpen: false, paused: false, helpOpen: false, catalogueOpen: false })
+        return
+      }
+      window.clearTimeout(net)
+    }
     fly()
+  },
+  /**
+   * Distant travel on Mars (carrier hop): THEIA drives back and boards, the carrier lifts off (Unity), the hop flight
+   * plays (relive/expeditionFlight.marsHop) while the destination's player loads behind it, then the carrier lands at
+   * the destination and THEIA drives out. Never a cut, never via orbit; "Return to orbit" afterwards still goes back to
+   * where the surface visit started. Returns false when the hop is not possible from here.
+   */
+  hop(toSiteId: string): boolean {
+    const st = useStore.getState()
+    const fromId = st.surfaceSiteId
+    const from = fromId ? UNITY_SITE_BY_ID[fromId] : null
+    const to = UNITY_SITE_BY_ID[toSiteId]
+    if (!fromId || !from || !to || from.bodyId !== 'mars' || to.bodyId !== 'mars' || fromId === toSiteId) return false
+    if (clock.script?.kind === 'expedition' || useSurface.getState().departing) return false
+    const A = targetFor(fromId), B = targetFor(toSiteId)
+    if (!A || !B) return false
+    const km = distanceKm(from.origin, to.origin)
+    const fly = () => {
+      const script = marsHop(A, B, marsSceneMs(toSiteId), HOP_GROUND_SPEED_MS)
+      useExpedition.getState().set({ stage: 'cruise', dest: 'mars', siteId: toSiteId, progress: 0, direction: 'hop' })
+      useMarsSession.getState().hop({ from: fromId, to: toSiteId, at: Date.now(), km })
+      pendingArrival = toSiteId // the destination opens with its carrier landing
+      relive.openScript(script, () => {
+        useExpedition.getState().set({ stage: 'idle', dest: null, direction: null, progress: 1 })
+      })
+      // the destination's player starts now, behind the flight (one player at a time: the first site's has quit)
+      useStore.getState().switchSurface(toSiteId)
+    }
+    if (marsHooks.depart && useSurface.getState().siteId === fromId) {
+      let done = false
+      const go = () => { if (done) return; done = true; window.clearTimeout(net); fly() }
+      const net = window.setTimeout(go, 75000) // safety net if the player stops answering
+      if (marsHooks.depart(go)) {
+        useSurface.getState().set({ intro: true, departing: true, panel: null, mapOpen: false, paused: false, helpOpen: false, catalogueOpen: false })
+        return true
+      }
+      window.clearTimeout(net)
+    }
+    fly()
+    return true
   },
   /** a Mars landing site entered straight from the catalogue also lands its carrier (no interplanetary flight) */
   markArrival(siteId: string) {
@@ -165,4 +227,4 @@ export const expedition = {
   active: () => useExpedition.getState().stage !== 'idle' || clock.script?.kind === 'expedition',
 }
 
-if (typeof window !== 'undefined') (window as unknown as { __expedition?: unknown }).__expedition = { state: () => useExpedition.getState(), start: expedition.start, skip: expedition.skip, returnToOrbit: expedition.returnToOrbit }
+if (typeof window !== 'undefined') (window as unknown as { __expedition?: unknown }).__expedition = { state: () => useExpedition.getState(), start: expedition.start, skip: expedition.skip, returnToOrbit: expedition.returnToOrbit, hop: expedition.hop }

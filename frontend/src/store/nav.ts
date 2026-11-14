@@ -198,19 +198,29 @@ export function updateNearest(ms: number) {
 export function referenceFrameLabel(): string {
   const dSun = len(sub(nav.pos, SUN_POS))
   if (dSun < 0.003) return 'Solar System (heliocentric)'
-  const dGc = len(nav.pos)
-  if (dGc < 60000) return 'Milky Way (galactocentric)'
-  const lg = positionOf(BY_ID['local-group'], 0)
-  if (len(sub(nav.pos, lg)) < 6e6) return 'Local Group'
-  return 'Extragalactic (Galactic-Centre origin)'
+  if (dSun < SOLAR_BOUNDARY_LY * 1.01) return 'Outer Solar System (heliocentric)'
+  return 'Milky Way (introductory overview)'
 }
 
 export function exampleScaleLabel(): string {
   const s = nav.nearestSurface
   if (s < 1e-6) return 'planetary scale'
   if (s < 1e-3) return 'Solar System scale'
-  if (s < 1e4) return 'stellar neighbourhood scale'
-  if (s < 3e6) return 'galactic scale'
-  if (s < 3e8) return 'intergalactic scale'
-  return 'cosmic-web scale'
+  if (len(sub(nav.pos, SUN_POS)) < SOLAR_BOUNDARY_LY * 1.01) return 'outer Solar System'
+  return 'galactic overview'
+}
+
+/**
+ * The interactive navigation boundary: free flight stays within ~1,900 AU of the Sun (well beyond Eris and the
+ * scattered disc, inside the Oort cloud's inner edge). The Milky Way is shown only by the opening cinematic.
+ */
+export const SOLAR_BOUNDARY_LY = 0.03
+
+/** Keep a free-flying observer inside the Solar System boundary (no-op while a flight is running). */
+export function clampToSolarSystem() {
+  if (nav.flight) return
+  const off = sub(nav.pos, SUN_POS)
+  const d = len(off)
+  if (d <= SOLAR_BOUNDARY_LY) return
+  nav.pos = add(SUN_POS, scale(off, SOLAR_BOUNDARY_LY / d))
 }

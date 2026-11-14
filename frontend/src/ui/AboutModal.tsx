@@ -55,29 +55,38 @@ export function AboutModal({ onClose }: { onClose: () => void }) {
   return (
     <div className="modal" onClick={onClose} role="dialog" aria-modal="true" aria-label="Scientific notes">
       <div className="card glass" onClick={(e) => e.stopPropagation()}>
-        <div className="eyebrow">Scientific Integrity Notes</div>
-        <h2>Astrophysical Principles & Data Provenance</h2>
+        <div className="eyebrow">Abandoned but Not Forgotten · Scientific notes</div>
+        <h2>Data, accuracy &amp; credits</h2>
+        <p className="muted small" style={{ marginTop: 0 }}>Every machine has a story. Every mission left a legacy.</p>
         <ul>
           <li>
-            <b>Landmark Coordinates:</b> Landmarks originate from curated, peer-reviewed catalogues (SIMBAD, Hipparcos, Gaia, GRAVITY 2019, NED) converted into IAU Galactic Cartesian coordinates in light-years.
+            <b>Three kinds of content.</b> Everything is labelled as one of: <i>recorded / data-based</i> (terrain from LROC and
+            HiRISE elevation models, catalogue dates and coordinates), <i>documented / reconstructed</i> (hardware rebuilt from
+            published dimensions, replay events placed from mission records), or <i>illustrative / conceptual</i> (the THEIA
+            rover and its carrier, sky colour, the Milky Way model). Sources are linked wherever a fact is shown.
           </li>
           <li>
-            <b>Solar System Ephemerides:</b> Planetary positions utilize approximate analytical Keplerian orbital elements (NASA JPL, epoch valid 1800–2050). High-precision vector comparison is available live via JPL Horizons API.
+            <b>Mission records.</b> Dates, landing coordinates and hardware come from NASA, NSSDCA, JPL, PDS, LROC, HiRISE and
+            USGS sources cited per fact in the Missions panel; unverified or conflicting dates are marked as such.
           </li>
           <li>
-            <b>Scale & Perspective:</b> Planets and moons are drawn at their true mean radii and the Moon at its true distance; the Sun's display radius is enlarged (~10×). Very small bodies keep a minimum on-screen size. Logarithmic distance compression applies beyond 10⁶ render units while preserving angular diameter.
+            <b>Solar System ephemerides.</b> Planet positions use approximate Keplerian elements (NASA JPL, valid 1800–2050).
+            The planet Inspector can compare them live with JPL Horizons.
           </li>
           <li>
-            <b>Illustrative Geometry:</b> Milky Way disc particles, the cosmic web filaments, nebula sprites and the Betelgeuse, Andromeda and Carina images are procedural illustrations, not observations. Planet maps are Solar System Scope composites based on NASA data; moon maps are USGS / NASA spacecraft mosaics (see credits). Laniakea, the Local Sheet, and the Orion Arm are schematic markers.
+            <b>Scale.</b> Planets and moons are drawn at their true mean radii and the Moon at its true distance; the Sun's display
+            radius is enlarged (~10×). Very small bodies keep a minimum on-screen size.
           </li>
           <li>
-            <b>No Spatial Fabrication:</b> Ingested catalogue records lacking reliable distance measurements (parallax or cosmological redshift) are never assigned arbitrary 3D positions.
+            <b>The Milky Way in the opening</b> is a procedural model (bulge, disk and four logarithmic arms) built from published
+            structure, not a photograph; the Sun's position in it (~26,700 ly from the centre, GRAVITY 2019) is approximate.
+            Navigation beyond the Solar System is not offered.
           </li>
         </ul>
         <ImageCredits />
         <div style={{ marginTop: '18px', display: 'flex', justifyContent: 'flex-end' }}>
           <button className="btn primary" onClick={onClose}>
-            Acknowledge & Close
+            Close
           </button>
         </div>
       </div>
